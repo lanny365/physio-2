@@ -4,7 +4,9 @@
 
 @php
     $pageTitle = 'Patient Wallet Overview';
-    $pageSubtitle = 'Standard wallet dashboard showing patient funding position, withdrawals, and available balance.';
+    $pageSubtitle = ($balanceFilter ?? 'all') === 'negative'
+        ? 'Patients currently owing or running negative wallet balances.'
+        : 'Standard wallet dashboard showing patient funding position, withdrawals, and available balance.';
     $pageIcon = 'fas fa-wallet';
 
     $patientCollection = $patients->getCollection();
@@ -75,7 +77,14 @@
                     placeholder="Type patient name or card number"
                 >
             </div>
-            <div class="col-md-4 d-flex gap-2">
+            <div class="col-md-2">
+                <label class="form-label">Balance View</label>
+                <select name="balance" class="form-select">
+                    <option value="all" {{ ($balanceFilter ?? 'all') === 'all' ? 'selected' : '' }}>All Wallets</option>
+                    <option value="negative" {{ ($balanceFilter ?? 'all') === 'negative' ? 'selected' : '' }}>Negative Only</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-search me-1"></i> Search
                 </button>
@@ -134,7 +143,9 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-5">No patients matched your search.</td>
+                        <td colspan="7" class="text-center text-muted py-5">
+                            {{ ($balanceFilter ?? 'all') === 'negative' ? 'No patients are currently owing.' : 'No patients matched your search.' }}
+                        </td>
                     </tr>
                 @endforelse
             </tbody>

@@ -28,7 +28,7 @@ class CashierController extends Controller
             ->orderBy('patient_name')
             ->get();
 
-        $bankAccounts = BankAccount::with('branch')
+        $bankAccounts = BankAccount::with(['branch', 'glAccount'])
             ->where('is_active', true)
             ->when($this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
                 $sub->where('branch_id', $this->branchId())->orWhereNull('branch_id');
@@ -54,7 +54,7 @@ class CashierController extends Controller
             'amount' => 'required|numeric|min:0.01',
             'payment_type' => 'required|in:cash,bank_transfer,pos',
             'billing_category' => 'required|in:in_ward,out_ward,range_billing',
-            'bank_account_id' => 'nullable|exists:bank_accounts,id',
+            'bank_account_id' => 'required|exists:bank_accounts,id',
             'billing_range_id' => 'nullable|exists:billing_ranges,id',
             'payment_reference' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
@@ -76,12 +76,6 @@ class CashierController extends Controller
         if ($validated['billing_category'] === 'range_billing' && $applyDiscount) {
             return back()
                 ->withErrors(['apply_discount' => 'Discount override cannot be combined with range billing payments.'])
-                ->withInput();
-        }
-
-        if ($validated['payment_type'] !== 'cash' && empty($validated['bank_account_id'])) {
-            return back()
-                ->withErrors(['bank_account_id' => 'Bank or POS payments require a bank/POS setup selection.'])
                 ->withInput();
         }
 

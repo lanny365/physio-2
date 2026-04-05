@@ -15,18 +15,89 @@ use App\Models\Payment;
 use App\Models\PatientWalletTransaction;
 use App\Models\AuditTrail;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AccountController extends Controller
 {
-    protected function buildTrialBalanceData(string $date, string $accountType = ''): array
+    protected function resolveScopedGlHierarchyAccount(Collection $accounts, ?string $accountCode, ?string $branchCode = null): ?GlAccount
+    {
+        if (!$accountCode) {
+            return null;
+        }
+
+        return $accounts->first(fn ($account) => (string) $account->account_code === (string) $accountCode
+            && (string) ($account->branch_code ?? '') === (string) ($branchCode ?? ''))
+            ?: $accounts->first(fn ($account) => (string) $account->account_code === (string) $accountCode
+                && blank($account->branch_code));
+    }
+
+    protected function availableReportBranches()
+    {
+        return Branch::where('is_active', true)
+            ->when($this->isBranchScoped(), fn ($q) => $q->where('id', $this->branchId()))
+            ->orderBy('branch_name')
+            ->get();
+    }
+
+    protected function resolveReportScope(Request $request): array
+    {
+        $branches = $this->availableReportBranches();
+
+        if ($this->isBranchScoped()) {
+            $selectedBranch = $branches->firstWhere('id', $this->branchId());
+
+            return [
+                'branches' => $branches,
+                'scope' => 'branch',
+                'selectedBranchId' => $selectedBranch?->id,
+                'selectedBranchName' => $selectedBranch?->branch_name ?? 'Current Branch',
+                'scopeLabel' => $selectedBranch?->branch_name ?? 'Current Branch',
+                'isConsolidated' => false,
+                'canSwitchScope' => false,
+            ];
+        }
+
+        $scope = $request->get('scope') === 'branch' ? 'branch' : 'consolidated';
+        $selectedBranch = null;
+
+        if ($scope === 'branch') {
+            $selectedBranch = $branches->firstWhere('id', (int) $request->get('branch_id'));
+
+            if (!$selectedBranch && $branches->isNotEmpty()) {
+                $selectedBranch = $branches->first();
+            }
+
+            if (!$selectedBranch) {
+                $scope = 'consolidated';
+            }
+        }
+
+        return [
+            'branches' => $branches,
+            'scope' => $scope,
+            'selectedBranchId' => $selectedBranch?->id,
+            'selectedBranchName' => $selectedBranch?->branch_name,
+            'scopeLabel' => $scope === 'branch'
+                ? ($selectedBranch?->branch_name ?? 'Selected Branch')
+                : 'Consolidated Branch Offices',
+            'isConsolidated' => $scope === 'consolidated',
+            'canSwitchScope' => true,
+        ];
+    }
+
+    protected function buildTrialBalanceData(string $date, string $accountType = '', ?int $reportBranchId = null, bool $isConsolidated = false): array
     {
         $this->syncAutoDebitIncomeRecognitions();
         $this->syncPatientDepositLiabilityRecognitions();
 
         $accountQuery = GlAccount::with('branch')
-            ->when($this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
+            ->when($reportBranchId, fn ($q) => $q->where(function ($sub) use ($reportBranchId) {
+                $sub->where('branch_id', $reportBranchId)->orWhereNull('branch_id');
+            }))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
                 $sub->where('branch_id', $this->branchId())->orWhereNull('branch_id');
             }))
             ->when($accountType !== '', fn ($q) => $q->where('account_type', $accountType))
@@ -39,7 +110,8 @@ class AccountController extends Controller
         $openingSummary = JournalEntry::selectRaw('gl_account_id, SUM(debit) as total_debit, SUM(credit) as total_credit')
             ->where('status', 'posted')
             ->whereIn('gl_account_id', $accountIds)
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereDate('entry_date', '<', $date)
             ->groupBy('gl_account_id')
             ->get()
@@ -48,15 +120,25 @@ class AccountController extends Controller
         $movementSummary = JournalEntry::selectRaw('gl_account_id, SUM(debit) as total_debit, SUM(credit) as total_credit')
             ->where('status', 'posted')
             ->whereIn('gl_account_id', $accountIds)
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereDate('entry_date', '<=', $date)
             ->groupBy('gl_account_id')
             ->get()
             ->keyBy('gl_account_id');
 
-        $rows = $accounts->map(function ($account) use ($openingSummary, $movementSummary) {
+        $rows = $accounts->map(function ($account) use ($openingSummary, $movementSummary, $accounts) {
             $opening = $openingSummary->get($account->id);
             $movement = $movementSummary->get($account->id);
+            $accountCode = preg_replace('/\D+/', '', (string) $account->account_code);
+            $categoryCode = strlen($accountCode) >= 3 ? substr($accountCode, 0, 3) : $accountCode;
+            $subCode = strlen($accountCode) >= 5 ? substr($accountCode, 0, 5) : null;
+            $detailCode = strlen($accountCode) >= 7 ? substr($accountCode, 0, 7) : null;
+            $branchCode = $account->branch_code ?: ($account->branch->branch_code ?? null);
+            $categoryAccount = $this->resolveScopedGlHierarchyAccount($accounts, $categoryCode !== '' ? $categoryCode : null, $branchCode);
+            $subAccount = $this->resolveScopedGlHierarchyAccount($accounts, $subCode, $branchCode);
+            $detailAccount = $this->resolveScopedGlHierarchyAccount($accounts, $detailCode, $branchCode);
+            $branchName = $account->branch->branch_name ?? 'Central Office';
 
             $openingDebit = (float) ($opening->total_debit ?? 0);
             $openingCredit = (float) ($opening->total_credit ?? 0);
@@ -72,7 +154,16 @@ class AccountController extends Controller
                 'account_code' => $account->account_code,
                 'account_name' => $account->account_name,
                 'account_type' => $account->account_type,
-                'branch_name' => $account->branch->branch_name ?? 'Central Office',
+                'hierarchy_level' => $account->hierarchy_level,
+                'category_account_code' => $categoryAccount?->account_code,
+                'category_account_name' => $categoryAccount?->account_name ?? $account->account_name,
+                'sub_account_code' => $subAccount?->account_code,
+                'sub_account_name' => $subAccount?->account_name,
+                'detail_account_code' => $detailAccount?->account_code,
+                'detail_account_name' => $detailAccount?->account_name,
+                'branch_name' => $branchName,
+                'branch_code' => $branchCode,
+                'branch_label' => $branchCode ? ($branchName . ' (' . $branchCode . ')') : $branchName,
                 'opening_balance' => $openingNet,
                 'final_balance' => $finalNet,
                 'debit' => $periodDebit,
@@ -84,6 +175,54 @@ class AccountController extends Controller
                 || $row->credit > 0
                 || $row->final_balance != 0;
         })->values();
+
+        $branchSnapshots = $rows->groupBy('branch_label')->map(function ($group, $branchLabel) {
+            return (object) [
+                'branch_name' => $branchLabel,
+                'opening_debit' => $group->sum(fn ($row) => max($row->opening_balance, 0)),
+                'opening_credit' => $group->sum(fn ($row) => abs(min($row->opening_balance, 0))),
+                'debit' => $group->sum('debit'),
+                'credit' => $group->sum('credit'),
+                'closing_debit' => $group->sum(fn ($row) => max($row->final_balance, 0)),
+                'closing_credit' => $group->sum(fn ($row) => abs(min($row->final_balance, 0))),
+                'account_count' => $group->count(),
+            ];
+        })->sortBy('branch_name')->values();
+
+        if ($isConsolidated) {
+            $rows = $rows->groupBy(function ($row) {
+                return implode('|', [
+                    $row->account_code,
+                    $row->account_name,
+                    $row->account_type,
+                    $row->sub_account_code,
+                    $row->detail_account_code,
+                ]);
+            })->map(function ($group) {
+                $lead = $group->first();
+
+                return (object) [
+                    'account_code' => $lead->account_code,
+                    'account_name' => $lead->account_name,
+                    'account_type' => $lead->account_type,
+                    'hierarchy_level' => $lead->hierarchy_level,
+                    'category_account_code' => $lead->category_account_code,
+                    'category_account_name' => $lead->category_account_name,
+                    'sub_account_code' => $lead->sub_account_code,
+                    'sub_account_name' => $lead->sub_account_name,
+                    'detail_account_code' => $lead->detail_account_code,
+                    'detail_account_name' => $lead->detail_account_name,
+                    'branch_name' => 'Consolidated',
+                    'branch_code' => null,
+                    'branch_label' => 'Consolidated',
+                    'branch_count' => $group->pluck('branch_label')->unique()->count(),
+                    'opening_balance' => $group->sum('opening_balance'),
+                    'final_balance' => $group->sum('final_balance'),
+                    'debit' => $group->sum('debit'),
+                    'credit' => $group->sum('credit'),
+                ];
+            })->values();
+        }
 
         $openingDebits = $rows->sum(fn ($row) => max($row->opening_balance, 0));
         $openingCredits = $rows->sum(fn ($row) => abs(min($row->opening_balance, 0)));
@@ -100,6 +239,7 @@ class AccountController extends Controller
             'credits' => $credits,
             'balanceDebits' => $balanceDebits,
             'balanceCredits' => $balanceCredits,
+            'branchSnapshots' => $branchSnapshots,
             'isBalanced' => round($debits, 2) === round($credits, 2),
             'date' => $date,
             'accountType' => $accountType,
@@ -328,30 +468,215 @@ class AccountController extends Controller
         return redirect()->route('account.budgets.index')->with('success', 'Budget created successfully.');
     }
 
-    public function glSetup()
+    public function glSetup(Request $request)
     {
         $branches = Branch::where('is_active', true)
             ->when($this->isBranchScoped(), fn ($q) => $q->where('id', $this->branchId()))
             ->orderBy('branch_name')
             ->get();
 
-        $glAccounts = GlAccount::with('branch')
+        $glAccounts = GlAccount::with(['branch', 'parent'])
             ->when($this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
                 $sub->where('branch_id', $this->branchId())->orWhereNull('branch_id');
             }))
+            ->orderByRaw("CASE LENGTH(account_code) WHEN 1 THEN 1 WHEN 3 THEN 2 WHEN 5 THEN 3 WHEN 7 THEN 4 ELSE 5 END")
             ->orderBy('account_code')
             ->get();
 
-        return view('accounting.gl-accounts.index', compact('branches', 'glAccounts'));
+        $accountIdAccounts = $glAccounts->filter(fn ($account) => $account->hierarchy_level === 1)->values();
+        $categoryAccounts = $glAccounts->filter(fn ($account) => $account->hierarchy_level === 2)->values();
+        $subAccountAccounts = $glAccounts->filter(fn ($account) => $account->hierarchy_level === 3)->values();
+
+        $hierarchyCounts = [
+            'account_ids' => $accountIdAccounts->count(),
+            'account_categories' => $categoryAccounts->count(),
+            'sub_accounts' => $subAccountAccounts->count(),
+            'account_details' => $glAccounts->filter(fn ($account) => $account->hierarchy_level === 4)->count(),
+        ];
+
+        $editGlAccount = $glAccounts->firstWhere('id', (int) $request->query('edit_gl_account'));
+        [$historyFilters, $selectedHistoryAccount, $historyEntries, $historySummary] = $this->buildGlHistoryData($request, $glAccounts);
+
+        return view('accounting.gl-accounts.index', compact(
+            'branches',
+            'glAccounts',
+            'accountIdAccounts',
+            'categoryAccounts',
+            'subAccountAccounts',
+            'hierarchyCounts',
+            'editGlAccount',
+            'historyFilters',
+            'selectedHistoryAccount',
+            'historyEntries',
+            'historySummary'
+        ));
     }
 
     public function storeGlAccount(Request $request)
     {
+        GlAccount::create($this->validateAndPrepareGlAccount($request));
+
+        return redirect()->route('account.gl-setup.index')->with('success', 'GL account saved successfully.');
+    }
+
+    public function updateGlAccount(Request $request, GlAccount $glAccount)
+    {
+        $glAccount = $this->resolveEditableGlAccount($glAccount);
+        $glAccount->update($this->validateAndPrepareGlAccount($request, $glAccount));
+
+        return redirect()->route('account.gl-setup.index')->with('success', 'GL account updated successfully.');
+    }
+
+    public function destroyGlAccount(GlAccount $glAccount)
+    {
+        $glAccount = $this->resolveEditableGlAccount($glAccount);
+
+        if ($glAccount->children()->exists()) {
+            return back()->withErrors(['gl_account' => 'Delete lower-level child accounts before deleting this account.']);
+        }
+
+        $glAccount->delete();
+
+        return redirect()->route('account.gl-setup.index')->with('success', 'GL account deleted successfully.');
+    }
+
+    protected function buildGlHistoryData(Request $request, Collection $glAccounts): array
+    {
+        $defaultStartDate = now()->startOfMonth()->toDateString();
+        $defaultEndDate = now()->toDateString();
+        $searchTerm = trim((string) $request->query('history_search', ''));
+        $selectedAccountId = (int) $request->query('history_gl_account_id');
+
+        if ($selectedAccountId === 0 && $searchTerm !== '') {
+            $matchedAccount = $glAccounts->first(function ($account) use ($searchTerm) {
+                return str_contains(strtolower((string) $account->account_name), strtolower($searchTerm))
+                    || str_contains((string) $account->account_code, $searchTerm);
+            });
+
+            $selectedAccountId = (int) ($matchedAccount?->id ?? 0);
+        }
+
+        $historyFilters = [
+            'gl_account_id' => $selectedAccountId,
+            'search' => $searchTerm,
+            'start_date' => trim((string) $request->query('history_start_date', $defaultStartDate)) ?: $defaultStartDate,
+            'end_date' => trim((string) $request->query('history_end_date', $defaultEndDate)) ?: $defaultEndDate,
+        ];
+
+        if ($historyFilters['start_date'] > $historyFilters['end_date']) {
+            [$historyFilters['start_date'], $historyFilters['end_date']] = [$historyFilters['end_date'], $historyFilters['start_date']];
+        }
+
+        $selectedHistoryAccount = $glAccounts->firstWhere('id', $historyFilters['gl_account_id']);
+        $emptyPaginator = new LengthAwarePaginator([], 0, 20, 1, [
+            'path' => url()->current(),
+            'query' => $request->query(),
+        ]);
+        $emptySummary = [
+            'opening_balance' => 0,
+            'period_debit' => 0,
+            'period_credit' => 0,
+            'closing_balance' => 0,
+            'entry_count' => 0,
+        ];
+
+        if (!$selectedHistoryAccount) {
+            return [$historyFilters, null, $emptyPaginator, $emptySummary];
+        }
+
+        $historyQuery = JournalEntry::with(['user', 'branch', 'glAccount'])
+            ->where('status', 'posted')
+            ->where('gl_account_id', $selectedHistoryAccount->id)
+            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()));
+
+        $openingBalance = (clone $historyQuery)
+            ->whereDate('entry_date', '<', $historyFilters['start_date'])
+            ->selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as opening_balance')
+            ->value('opening_balance');
+
+        $periodQuery = (clone $historyQuery)
+            ->whereBetween('entry_date', [$historyFilters['start_date'], $historyFilters['end_date']]);
+
+        $historyEntries = $periodQuery
+            ->orderBy('entry_date')
+            ->orderBy('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $periodDebit = (clone $periodQuery)->sum('debit');
+        $periodCredit = (clone $periodQuery)->sum('credit');
+
+        $historySummary = [
+            'opening_balance' => (float) $openingBalance,
+            'period_debit' => (float) $periodDebit,
+            'period_credit' => (float) $periodCredit,
+            'closing_balance' => (float) $openingBalance + (float) $periodDebit - (float) $periodCredit,
+            'entry_count' => $historyEntries->total(),
+        ];
+
+        return [$historyFilters, $selectedHistoryAccount, $historyEntries, $historySummary];
+    }
+
+    protected function resolveGlParentId(string $accountLevel, $parentId, string $accountCode): int|null|false
+    {
+        if ($accountLevel === 'account_id') {
+            return null;
+        }
+
+        if (!$parentId) {
+            return false;
+        }
+
+        $parent = GlAccount::find($parentId);
+        if (!$parent) {
+            return false;
+        }
+
+        $requiredParentLength = match ($accountLevel) {
+            'account_category' => 1,
+            'sub_account' => 3,
+            'account_detail' => 5,
+            default => null,
+        };
+
+        if ($requiredParentLength === null || strlen((string) $parent->account_code) !== $requiredParentLength) {
+            return false;
+        }
+
+        $requiredPrefix = match ($accountLevel) {
+            'account_category' => substr($accountCode, 0, 1),
+            'sub_account' => substr($accountCode, 0, 3),
+            'account_detail' => substr($accountCode, 0, 5),
+            default => null,
+        };
+
+        if ($requiredPrefix === null || (string) $parent->account_code !== $requiredPrefix) {
+            return false;
+        }
+
+        return (int) $parent->id;
+    }
+
+    protected function glHierarchyLabel(string $accountLevel): string
+    {
+        return match ($accountLevel) {
+            'account_id' => 'Account ID',
+            'account_category' => 'Account Category',
+            'sub_account' => 'Sub Account',
+            'account_detail' => 'Account Detail',
+            default => 'GL Account',
+        };
+    }
+
+    protected function validateAndPrepareGlAccount(Request $request, ?GlAccount $existing = null): array
+    {
         $validated = $request->validate([
+            'account_level' => 'required|in:account_id,account_category,sub_account,account_detail',
             'branch_id' => 'nullable|exists:branches,id',
+            'parent_id' => 'nullable|exists:gl_accounts,id',
             'account_code' => 'required|string|max:50',
             'account_name' => 'required|string|max:255',
-            'account_type' => 'required|in:asset,liability,equity,income,expense',
+            'account_type' => 'nullable|in:asset,liability,equity,income,expense',
             'description' => 'nullable|string',
         ]);
 
@@ -359,26 +684,87 @@ class AccountController extends Controller
             $validated['branch_id'] = $this->branchId();
         }
 
-        if (!empty($validated['branch_id'])) {
-            $branch = Branch::findOrFail($validated['branch_id']);
-            $prefix = strtoupper($branch->branch_code);
-            $normalizedCode = strtoupper(trim($validated['account_code']));
-            $validated['account_code'] = str_starts_with($normalizedCode, $prefix . '-')
-                ? $normalizedCode
-                : $prefix . '-' . ltrim($normalizedCode, '-');
-        } else {
-            $validated['account_code'] = strtoupper(trim($validated['account_code']));
+        if ($validated['account_level'] === 'account_id') {
+            $validated['account_code'] = preg_replace('/\D+/', '', (string) ($validated['account_code'] ?? ''));
+            $validated['account_type'] = $validated['account_type'] ?: $this->inferAccountTypeFromName($validated['account_name']);
+        } elseif (empty($validated['account_type'])) {
+            throw ValidationException::withMessages(['account_type' => 'Account type is required.']);
         }
 
-        if (GlAccount::where('account_code', $validated['account_code'])->exists()) {
-            return back()
-                ->withErrors(['account_code' => 'The generated account code already exists.'])
-                ->withInput();
+        $validated['account_code'] = preg_replace('/\s+/', '', strtoupper(trim($validated['account_code'])));
+
+        if (!preg_match('/^\d+$/', (string) $validated['account_code'])) {
+            throw ValidationException::withMessages(['account_code' => 'GL hierarchy codes must contain digits only.']);
         }
 
-        GlAccount::create($validated);
+        $expectedLength = match ($validated['account_level']) {
+            'account_id' => 1,
+            'account_category' => 3,
+            'sub_account' => 5,
+            'account_detail' => 7,
+        };
 
-        return redirect()->route('account.gl-setup.index')->with('success', 'GL account saved successfully.');
+        if (strlen((string) $validated['account_code']) !== $expectedLength) {
+            throw ValidationException::withMessages([
+                'account_code' => "The {$this->glHierarchyLabel($validated['account_level'])} code must be {$expectedLength} digits.",
+            ]);
+        }
+
+        $duplicateQuery = GlAccount::where('account_code', $validated['account_code']);
+        if ($existing) {
+            $duplicateQuery->where('id', '!=', $existing->id);
+        }
+
+        if ($duplicateQuery->exists()) {
+            throw ValidationException::withMessages(['account_code' => 'The generated account code already exists.']);
+        }
+
+        $validated['parent_id'] = $this->resolveGlParentId($validated['account_level'], $validated['parent_id'] ?? null, $validated['account_code']);
+        if ($validated['parent_id'] === false) {
+            throw ValidationException::withMessages(['parent_id' => 'The selected parent account does not match this hierarchy code.']);
+        }
+
+        unset($validated['account_level']);
+
+        return $validated;
+    }
+
+    protected function resolveEditableGlAccount(GlAccount $glAccount): GlAccount
+    {
+        if ($this->isBranchScoped() && $glAccount->branch_id !== null && (int) $glAccount->branch_id !== (int) $this->branchId()) {
+            abort(404);
+        }
+
+        return $glAccount;
+    }
+
+    protected function inferAccountTypeFromName(string $accountName): string
+    {
+        $name = strtolower(trim($accountName));
+
+        return match (true) {
+            str_contains($name, 'asset'),
+            str_contains($name, 'cash'),
+            str_contains($name, 'bank'),
+            str_contains($name, 'stock') => 'asset',
+
+            str_contains($name, 'liability'),
+            str_contains($name, 'payable'),
+            str_contains($name, 'deposit') => 'liability',
+
+            str_contains($name, 'equity'),
+            str_contains($name, 'capital'),
+            str_contains($name, 'reserve'),
+            str_contains($name, 'fund') => 'equity',
+
+            str_contains($name, 'income'),
+            str_contains($name, 'revenue'),
+            str_contains($name, 'sales'),
+            str_contains($name, 'commission'),
+            str_contains($name, 'interest') => 'income',
+
+            default => 'expense',
+        };
     }
 
     // Retrieve cash from cashier (view payments)
@@ -400,8 +786,11 @@ class AccountController extends Controller
         $this->syncAutoDebitIncomeRecognitions();
 
         $search = trim((string) $request->get('search'));
+        $balanceFilter = $request->get('balance') === 'negative' ? 'negative' : 'all';
+        $perPage = 15;
+        $page = LengthAwarePaginator::resolveCurrentPage();
 
-        $patients = Patient::with(['wallet', 'branch', 'activeAdmission'])
+        $patientCollection = Patient::with(['wallet', 'branch', 'activeAdmission'])
             ->where('is_active', true)
             ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->when($search !== '', function ($query) use ($search) {
@@ -411,9 +800,21 @@ class AccountController extends Controller
                 });
             })
             ->orderBy('patient_name')
-            ->paginate(15);
+            ->get()
+            ->when($balanceFilter === 'negative', fn ($patients) => $patients->filter(fn ($patient) => $patient->walletNetBalance() < 0)->values());
 
-        return view('accounting.reports.patient-wallet-overview', compact('patients', 'search'));
+        $patients = new LengthAwarePaginator(
+            $patientCollection->forPage($page, $perPage)->values(),
+            $patientCollection->count(),
+            $perPage,
+            $page,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        return view('accounting.reports.patient-wallet-overview', compact('patients', 'search', 'balanceFilter'));
     }
 
     public function patientLedger(Request $request)
@@ -518,7 +919,13 @@ class AccountController extends Controller
 
     protected function syncAutoDebitIncomeRecognitions(): void
     {
-        $patients = Patient::with(['wallet', 'branch'])
+        $patients = Patient::with([
+            'wallet',
+            'branch',
+            'payments' => fn ($query) => $query
+                ->where('status', 'completed')
+                ->orderBy('created_at'),
+        ])
             ->where('is_active', true)
             ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->get();
@@ -538,9 +945,16 @@ class AccountController extends Controller
             }
 
             $incomeAccount = $this->resolveOtherIncomeAccount($patient);
+            $liabilityAccount = Payment::ensurePatientDepositLiabilityAccount($patient->branch_id);
+            $receivableAccount = $this->resolvePatientReceivableAccount($patient);
 
             if ($incomeAccount && (int) $wallet->income_gl_account_id !== (int) $incomeAccount->id) {
                 $wallet->income_gl_account_id = $incomeAccount->id;
+                $wallet->save();
+            }
+
+            if ($liabilityAccount && (int) $wallet->liability_gl_account_id !== (int) $liabilityAccount->id) {
+                $wallet->liability_gl_account_id = $liabilityAccount->id;
                 $wallet->save();
             }
 
@@ -553,14 +967,26 @@ class AccountController extends Controller
 
             $existingDateMap = array_flip($existingDates);
             $recognizedTotal = 0.0;
+            $paymentsByDate = $patient->payments
+                ->groupBy(fn ($payment) => optional($payment->created_at)->toDateString() ?? now()->toDateString())
+                ->map(fn ($group) => round((float) $group->sum('amount'), 2))
+                ->all();
+            $availableDepositBalance = round((float) $patient->payments
+                ->filter(function ($payment) use ($startDate) {
+                    if (!$payment->created_at) {
+                        return false;
+                    }
+
+                    return Carbon::parse($payment->created_at)
+                        ->startOfDay()
+                        ->lt($startDate->copy()->startOfDay());
+                })
+                ->sum('amount'), 2);
 
             foreach (CarbonPeriod::create($startDate->copy()->startOfDay(), now()->startOfDay()) as $date) {
                 $dateKey = $date->toDateString();
+                $availableDepositBalance = round($availableDepositBalance + (float) ($paymentsByDate[$dateKey] ?? 0), 2);
                 $recognizedTotal += $dailyDebit;
-
-                if (isset($existingDateMap[$dateKey])) {
-                    continue;
-                }
 
                 $reference = sprintf(
                     'AD/%s/%07d',
@@ -568,23 +994,29 @@ class AccountController extends Controller
                     ((int) $patient->id * 1000) + ((int) $date->dayOfYear)
                 );
 
-                PatientWalletTransaction::create([
-                    'patient_wallet_id' => $wallet->id,
-                    'patient_id' => $patient->id,
-                    'branch_id' => $patient->branch_id,
-                    'liability_gl_account_id' => $wallet->liability_gl_account_id,
-                    'income_gl_account_id' => $incomeAccount?->id,
-                    'transaction_date' => $date->toDateString(),
-                    'transaction_type' => 'daily_debit',
-                    'source' => 'auto_debit',
-                    'reference' => $reference,
-                    'description' => 'Auto debit recognition for patient wallet ledger.',
-                    'deposit_amount' => 0,
-                    'withdrawal_amount' => $dailyDebit,
-                    'net_effect' => -$dailyDebit,
-                ]);
+                $liabilityPortion = round(min($dailyDebit, max($availableDepositBalance, 0)), 2);
+                $receivablePortion = round(max($dailyDebit - $liabilityPortion, 0), 2);
+                $availableDepositBalance = round(max($availableDepositBalance - $liabilityPortion, 0), 2);
 
-                JournalEntry::firstOrCreate([
+                if (!isset($existingDateMap[$dateKey])) {
+                    PatientWalletTransaction::create([
+                        'patient_wallet_id' => $wallet->id,
+                        'patient_id' => $patient->id,
+                        'branch_id' => $patient->branch_id,
+                        'liability_gl_account_id' => $wallet->liability_gl_account_id,
+                        'income_gl_account_id' => $incomeAccount?->id,
+                        'transaction_date' => $date->toDateString(),
+                        'transaction_type' => 'daily_debit',
+                        'source' => 'auto_debit',
+                        'reference' => $reference,
+                        'description' => 'Auto debit recognition for patient wallet ledger.',
+                        'deposit_amount' => 0,
+                        'withdrawal_amount' => $dailyDebit,
+                        'net_effect' => -$dailyDebit,
+                    ]);
+                }
+
+                JournalEntry::updateOrCreate([
                     'reference' => $reference,
                     'account_type' => 'income',
                 ], [
@@ -597,6 +1029,48 @@ class AccountController extends Controller
                     'credit' => $dailyDebit,
                     'status' => 'posted',
                 ]);
+
+                if ($liabilityPortion > 0 && $liabilityAccount) {
+                    JournalEntry::updateOrCreate([
+                        'reference' => $reference,
+                        'account_type' => 'liability',
+                    ], [
+                        'branch_id' => $patient->branch_id,
+                        'user_id' => auth()->id(),
+                        'gl_account_id' => $liabilityAccount->id,
+                        'entry_date' => $date->toDateString(),
+                        'description' => 'Patient deposit liability consumed for ' . $patient->patient_name,
+                        'debit' => $liabilityPortion,
+                        'credit' => 0,
+                        'status' => 'posted',
+                    ]);
+                } else {
+                    JournalEntry::query()
+                        ->where('reference', $reference)
+                        ->where('account_type', 'liability')
+                        ->delete();
+                }
+
+                if ($receivablePortion > 0 && $receivableAccount) {
+                    JournalEntry::updateOrCreate([
+                        'reference' => $reference,
+                        'account_type' => 'asset',
+                    ], [
+                        'branch_id' => $patient->branch_id,
+                        'user_id' => auth()->id(),
+                        'gl_account_id' => $receivableAccount->id,
+                        'entry_date' => $date->toDateString(),
+                        'description' => 'Patient receivable recognized for negative wallet balance of ' . $patient->patient_name,
+                        'debit' => $receivablePortion,
+                        'credit' => 0,
+                        'status' => 'posted',
+                    ]);
+                } else {
+                    JournalEntry::query()
+                        ->where('reference', $reference)
+                        ->where('account_type', 'asset')
+                        ->delete();
+                }
             }
 
             if (round((float) $wallet->recognized_debit_amount, 2) !== round($recognizedTotal, 2)) {
@@ -608,39 +1082,14 @@ class AccountController extends Controller
 
     protected function syncPatientDepositLiabilityRecognitions(): void
     {
-        $payments = Payment::with(['patient.wallet', 'branch'])
+        $payments = Payment::with(['patient.wallet', 'branch', 'bankAccount.glAccount'])
             ->where('status', 'completed')
             ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->orderBy('created_at')
             ->get();
 
         foreach ($payments as $payment) {
-            $wallet = $payment->patient?->wallet;
-
-            if (!$wallet) {
-                continue;
-            }
-
-            $liabilityAccount = Payment::ensurePatientDepositLiabilityAccount($payment->branch_id);
-
-            if ($liabilityAccount && (int) $wallet->liability_gl_account_id !== (int) $liabilityAccount->id) {
-                $wallet->liability_gl_account_id = $liabilityAccount->id;
-                $wallet->save();
-            }
-
-            JournalEntry::updateOrCreate([
-                'reference' => $payment->payment_reference,
-                'account_type' => 'liability',
-            ], [
-                'branch_id' => $payment->branch_id,
-                'user_id' => $payment->cashier_id ?: auth()->id(),
-                'gl_account_id' => $liabilityAccount?->id,
-                'entry_date' => ($payment->created_at ?? now())->toDateString(),
-                'description' => 'Patient deposit liability recognized for ' . ($payment->patient->patient_name ?? 'patient'),
-                'debit' => 0,
-                'credit' => $payment->amount,
-                'status' => 'posted',
-            ]);
+            Payment::syncAccountingEntriesForPayment($payment);
         }
     }
 
@@ -675,6 +1124,51 @@ class AccountController extends Controller
             'account_name' => 'Other Income',
             'account_type' => 'income',
             'description' => 'Auto-generated income account for patient auto debit recognition.',
+            'is_active' => true,
+        ]);
+    }
+
+    protected function resolvePatientReceivableAccount(Patient $patient): ?GlAccount
+    {
+        $account = GlAccount::query()
+            ->where('account_code', '1020903')
+            ->where('account_type', 'asset')
+            ->first();
+
+        if ($account) {
+            return $account;
+        }
+
+        $account = GlAccount::query()
+            ->where('account_type', 'asset')
+            ->where('account_name', 'Patient Receivable')
+            ->where(function ($query) use ($patient) {
+                $query->where('branch_id', $patient->branch_id)->orWhereNull('branch_id');
+            })
+            ->orderByRaw('CASE WHEN branch_id IS NULL THEN 1 ELSE 0 END')
+            ->first();
+
+        if ($account) {
+            return $account;
+        }
+
+        $parentAccount = GlAccount::query()
+            ->where('account_type', 'asset')
+            ->whereIn('account_code', ['10209', '102'])
+            ->where(function ($query) use ($patient) {
+                $query->where('branch_id', $patient->branch_id)->orWhereNull('branch_id');
+            })
+            ->orderByRaw("CASE account_code WHEN '10209' THEN 0 ELSE 1 END")
+            ->orderByRaw('CASE WHEN branch_id IS NULL THEN 1 ELSE 0 END')
+            ->first();
+
+        return GlAccount::create([
+            'branch_id' => $patient->branch_id,
+            'parent_id' => $parentAccount?->id,
+            'account_code' => '1020903',
+            'account_name' => 'Patient Receivable',
+            'account_type' => 'asset',
+            'description' => 'Auto-generated receivable account for negative patient wallet balances.',
             'is_active' => true,
         ]);
     }
@@ -793,12 +1287,16 @@ class AccountController extends Controller
         return $reference !== '' ? $reference : '00.00';
     }
 
-    public function chartOfAccounts(Request $request)
+    protected function buildChartOfAccountsData(string $search = '', string $accountClass = ''): array
     {
-        $search = trim((string) $request->get('search'));
-        $accountType = trim((string) $request->get('account_type'));
+        $legacyAccountClassMap = [
+            'assets' => ['asset'],
+            'liabilities' => ['liability', 'equity'],
+            'income' => ['income'],
+            'expenses' => ['expense'],
+        ];
 
-        $glAccounts = GlAccount::with('branch')
+        $baseQuery = GlAccount::with(['branch', 'parent'])
             ->when($this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
                 $sub->where('branch_id', $this->branchId())->orWhereNull('branch_id');
             }))
@@ -809,11 +1307,68 @@ class AccountController extends Controller
                         ->orWhere('description', 'like', '%' . $search . '%');
                 });
             })
-            ->when($accountType !== '', fn ($q) => $q->where('account_type', $accountType))
-            ->orderBy('account_type')
+            ->orderByRaw('CASE WHEN parent_id IS NULL THEN 0 ELSE 1 END')
             ->orderBy('account_code')
-            ->paginate(20)
-            ->withQueryString();
+            ->get();
+
+        $allScopedAccounts = GlAccount::with(['branch', 'parent'])
+            ->when($this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
+                $sub->where('branch_id', $this->branchId())->orWhereNull('branch_id');
+            }))
+            ->orderBy('account_code')
+            ->get();
+
+        $accountIdOptions = $allScopedAccounts
+            ->filter(fn ($account) => $account->hierarchy_level === 1)
+            ->map(fn ($account) => [
+                'code' => (string) $account->account_code,
+                'label' => $account->account_code . ' - ' . $account->account_name,
+            ])
+            ->values();
+
+        $glAccounts = $baseQuery;
+
+        if ($accountClass !== '' && array_key_exists($accountClass, $legacyAccountClassMap)) {
+            $glAccounts = $glAccounts
+                ->filter(fn ($account) => in_array($account->account_type, $legacyAccountClassMap[$accountClass], true))
+                ->values();
+        } elseif ($accountClass !== '') {
+            $glAccounts = $glAccounts
+                ->filter(fn ($account) => str_starts_with((string) $account->account_code, $accountClass))
+                ->values();
+        }
+
+        $glAccounts = $glAccounts->map(function ($account) use ($allScopedAccounts) {
+            $accountCode = preg_replace('/\D+/', '', (string) $account->account_code);
+            $accountIdCode = substr($accountCode, 0, 1);
+            $branchCode = $account->branch_code ?: ($account->branch->branch_code ?? null);
+            $accountIdAccount = $this->resolveScopedGlHierarchyAccount($allScopedAccounts, $accountIdCode, $branchCode);
+            $controlCode = strlen($accountCode) >= 3 ? substr($accountCode, 0, 3) : null;
+            $controlAccount = $this->resolveScopedGlHierarchyAccount($allScopedAccounts, $controlCode, $branchCode);
+
+            $account->setAttribute('report_account_id_code', $accountIdCode);
+            $account->setAttribute('report_account_id_label', $accountIdAccount?->account_name ?? $account->account_name);
+            $account->setAttribute('report_control_code', $controlCode ?: $accountCode);
+            $account->setAttribute('report_control_label', $controlAccount?->account_name ?? ($account->hierarchy_level === 1 ? $account->account_name : 'Unclassified'));
+
+            return $account;
+        })->values();
+
+        $groupedAccounts = $glAccounts
+            ->groupBy(fn ($account) => (string) $account->report_account_id_code)
+            ->map(function ($accounts) {
+                return $accounts
+                    ->groupBy(fn ($account) => (string) $account->report_control_code)
+                    ->map(function ($controlAccounts) {
+                        return $controlAccounts->sortBy([
+                            fn ($account) => $account->hierarchy_level,
+                            fn ($account) => $account->account_code,
+                        ])->values();
+                    })
+                    ->sortBy(fn ($controlAccounts) => $controlAccounts->first()?->report_control_code)
+                    ->all();
+            })
+            ->sortBy(fn ($accounts, $class) => (int) $class);
 
         $totals = [
             'all' => GlAccount::when($this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
@@ -827,37 +1382,199 @@ class AccountController extends Controller
                 ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
                 ->count(),
             'central' => GlAccount::whereNull('branch_id')->count(),
+            'main' => $glAccounts->whereNull('parent_id')->count(),
+            'sub' => $glAccounts->whereNotNull('parent_id')->count(),
         ];
 
-        return view('account.reports.chart-of-accounts', compact('glAccounts', 'search', 'accountType', 'totals'));
+        return compact('glAccounts', 'groupedAccounts', 'search', 'accountClass', 'totals', 'accountIdOptions');
+    }
+
+    public function chartOfAccounts(Request $request)
+    {
+        $search = trim((string) $request->get('search'));
+        $accountClass = trim((string) $request->get('account_class'));
+
+        return view('account.reports.chart-of-accounts', $this->buildChartOfAccountsData($search, $accountClass));
+    }
+
+    public function exportChartOfAccountsExcel(Request $request): StreamedResponse
+    {
+        $search = trim((string) $request->get('search'));
+        $accountClass = trim((string) $request->get('account_class'));
+        $data = $this->buildChartOfAccountsData($search, $accountClass);
+        $filename = 'chart-of-accounts-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $handle = fopen('php://output', 'w');
+
+            fputcsv($handle, ['Chart of Account']);
+            fputcsv($handle, ['Search Filter', $data['search'] !== '' ? $data['search'] : 'All accounts']);
+            fputcsv($handle, ['Account ID', $data['accountClass'] !== '' ? $data['accountClass'] : 'All account IDs']);
+            fputcsv($handle, ['Exported At', now()->format('Y-m-d H:i:s')]);
+            fputcsv($handle, []);
+            fputcsv($handle, [
+                'Account Code',
+                'Account Name',
+                'Hierarchy',
+                'Parent Account',
+                'Account ID Code',
+                'Account ID Name',
+                'Control Account ID',
+                'Control Account',
+                'Account Type',
+                'Branch',
+                'Description',
+                'Status',
+            ]);
+
+            foreach ($data['glAccounts'] as $account) {
+                fputcsv($handle, [
+                    $account->account_code,
+                    $account->account_name,
+                    $account->hierarchy_label,
+                    $account->parent ? ($account->parent->account_code . ' - ' . $account->parent->account_name) : 'Top Level',
+                    $account->report_account_id_code,
+                    $account->report_account_id_label,
+                    $account->report_control_code,
+                    $account->report_control_label,
+                    ucfirst(str_replace('_', ' ', $account->account_type)),
+                    $account->branch->branch_name ?? 'Central Office',
+                    $account->description ?: 'No description',
+                    $account->is_active ? 'Active' : 'Inactive',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function exportChartOfAccountsPdf(Request $request)
+    {
+        $search = trim((string) $request->get('search'));
+        $accountClass = trim((string) $request->get('account_class'));
+
+        return view('account.reports.chart-of-accounts-pdf', $this->buildChartOfAccountsData($search, $accountClass) + [
+            'generatedAt' => now(),
+        ]);
+    }
+
+    public function accountIdReport()
+    {
+        $glAccounts = GlAccount::query()
+            ->with('parent')
+            ->when($this->isBranchScoped(), fn ($q) => $q->where(function ($sub) {
+                $sub->where('branch_id', $this->branchId())->orWhereNull('branch_id');
+            }))
+            ->orderBy('account_code')
+            ->get();
+
+        $accountIdAccounts = $glAccounts->filter(fn ($account) => $account->hierarchy_level === 1)->values();
+        $categoryAccounts = $glAccounts->filter(fn ($account) => $account->hierarchy_level === 2)->values();
+
+        $accountClasses = $accountIdAccounts->map(function ($accountIdAccount) use ($glAccounts) {
+            $prefix = (string) $accountIdAccount->account_code;
+            $accounts = $glAccounts->filter(fn ($account) => str_starts_with((string) $account->account_code, $prefix));
+
+            return [
+                'id' => $accountIdAccount->account_code,
+                'code' => strtoupper($accountIdAccount->account_name),
+                'label' => $accountIdAccount->account_name,
+                'account_type' => $accountIdAccount->account_type,
+                'description' => $accountIdAccount->description ?: 'Registered Account ID from the GL hierarchy setup.',
+                'category_count' => $accounts->filter(fn ($account) => $account->hierarchy_level === 2)->count(),
+                'detail_count' => $accounts->filter(fn ($account) => in_array($account->hierarchy_level, [3, 4], true))->count(),
+                'total_count' => $accounts->count(),
+            ];
+        })->values();
+
+        $controlAccounts = $categoryAccounts->map(function ($controlAccount) use ($glAccounts, $accountIdAccounts) {
+            $prefix = (string) $controlAccount->account_code;
+            $accounts = $glAccounts->filter(fn ($account) => str_starts_with((string) $account->account_code, $prefix));
+            $accountIdCode = substr($prefix, 0, 1);
+            $accountIdAccount = $accountIdAccounts->first(fn ($account) => (string) $account->account_code === $accountIdCode);
+
+            return [
+                'id' => $controlAccount->account_code,
+                'label' => $controlAccount->account_name,
+                'account_class_id' => $accountIdCode,
+                'account_class_label' => $accountIdAccount?->account_name ?? 'Account ID ' . $accountIdCode,
+                'description' => $controlAccount->description ?: 'Registered Account Category from the GL hierarchy setup.',
+                'sub_count' => $accounts->filter(fn ($account) => $account->hierarchy_level === 3)->count(),
+                'detail_count' => $accounts->filter(fn ($account) => $account->hierarchy_level === 4)->count(),
+                'total_count' => $accounts->count(),
+            ];
+        })->values();
+
+        return view('account.reports.account-id', compact('accountClasses', 'controlAccounts'));
     }
 
     // Balance sheet
-    public function balanceSheet(Request $request)
+    protected function buildBalanceSheetData(string $date, ?int $reportBranchId = null, bool $isConsolidated = false): array
     {
         $this->syncPatientDepositLiabilityRecognitions();
 
-        $date = $request->filled('as_of_date') ? $request->as_of_date : now()->toDateString();
-
         // Assets
         $cashPayments = Payment::where('payment_type', 'cash')
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereDate('created_at', '<=', $date)
             ->sum('amount');
 
         $bankPayments = Payment::where('payment_type', 'bank_transfer')
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereDate('created_at', '<=', $date)
             ->sum('amount');
 
         $totalAssets = $cashPayments + $bankPayments;
 
         $patientDepositLiability = Payment::where('status', 'completed')
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereDate('created_at', '<=', $date)
             ->sum('amount');
 
-        return view('account.reports.balance-sheet', compact('totalAssets', 'patientDepositLiability', 'cashPayments', 'bankPayments', 'date'));
+        $netPosition = $totalAssets - $patientDepositLiability;
+        $branchSnapshots = Payment::query()
+            ->selectRaw('branch_id, SUM(CASE WHEN payment_type = "cash" THEN amount ELSE 0 END) as cash_total, SUM(CASE WHEN payment_type = "bank_transfer" THEN amount ELSE 0 END) as bank_total, SUM(CASE WHEN status = "completed" THEN amount ELSE 0 END) as liability_total')
+            ->whereDate('created_at', '<=', $date)
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->groupBy('branch_id')
+            ->get()
+            ->map(function ($row) {
+                $branch = $row->branch_id ? Branch::find($row->branch_id) : null;
+                $cash = (float) $row->cash_total;
+                $bank = (float) $row->bank_total;
+                $liability = (float) $row->liability_total;
+
+                return (object) [
+                    'branch_name' => $branch?->branch_name ?? 'Central Office',
+                    'cash_payments' => $cash,
+                    'bank_payments' => $bank,
+                    'total_assets' => $cash + $bank,
+                    'patient_deposit_liability' => $liability,
+                    'net_position' => ($cash + $bank) - $liability,
+                ];
+            })
+            ->sortBy('branch_name')
+            ->values();
+
+        return compact('totalAssets', 'patientDepositLiability', 'cashPayments', 'bankPayments', 'netPosition', 'branchSnapshots', 'date');
+    }
+
+    public function balanceSheet(Request $request)
+    {
+        $date = $request->filled('as_of_date') ? $request->as_of_date : now()->toDateString();
+        $scope = $this->resolveReportScope($request);
+
+        return view('account.reports.balance-sheet', $this->buildBalanceSheetData(
+            $date,
+            $scope['selectedBranchId'],
+            $scope['isConsolidated']
+        ) + $scope);
     }
 
     // Trial balance
@@ -865,14 +1582,22 @@ class AccountController extends Controller
     {
         $date = $request->filled('as_of_date') ? $request->as_of_date : now()->toDateString();
         $accountType = trim((string) $request->get('account_type'));
-        return view('account.reports.trial-balance', $this->buildTrialBalanceData($date, $accountType));
+        $scope = $this->resolveReportScope($request);
+
+        return view('account.reports.trial-balance', $this->buildTrialBalanceData(
+            $date,
+            $accountType,
+            $scope['selectedBranchId'],
+            $scope['isConsolidated']
+        ) + $scope);
     }
 
     public function exportTrialBalanceExcel(Request $request): StreamedResponse
     {
         $date = $request->filled('as_of_date') ? $request->as_of_date : now()->toDateString();
         $accountType = trim((string) $request->get('account_type'));
-        $data = $this->buildTrialBalanceData($date, $accountType);
+        $scope = $this->resolveReportScope($request);
+        $data = $this->buildTrialBalanceData($date, $accountType, $scope['selectedBranchId'], $scope['isConsolidated']) + $scope;
         $filename = 'trial-balance-' . $date . '.csv';
 
         return response()->streamDownload(function () use ($data) {
@@ -880,6 +1605,7 @@ class AccountController extends Controller
 
             fputcsv($handle, ['Trial Balance']);
             fputcsv($handle, ['As Of Date', $data['date']]);
+            fputcsv($handle, ['Report Scope', $data['scopeLabel']]);
             fputcsv($handle, ['Account Type Filter', $data['accountType'] ?: 'All']);
             fputcsv($handle, []);
             fputcsv($handle, ['Account Code', 'Account Name', 'Type', 'Branch', 'Opening', 'Debit', 'Credit', 'Balance']);
@@ -889,7 +1615,7 @@ class AccountController extends Controller
                     $row->account_code,
                     $row->account_name,
                     ucfirst($row->account_type),
-                    $row->branch_name,
+                    $row->branch_label ?? $row->branch_name,
                     number_format($row->opening_balance, 2, '.', ''),
                     number_format($row->debit, 2, '.', ''),
                     number_format($row->credit, 2, '.', ''),
@@ -910,18 +1636,25 @@ class AccountController extends Controller
     {
         $date = $request->filled('as_of_date') ? $request->as_of_date : now()->toDateString();
         $accountType = trim((string) $request->get('account_type'));
+        $scope = $this->resolveReportScope($request);
 
-        return view('account.reports.trial-balance-pdf', $this->buildTrialBalanceData($date, $accountType));
+        return view('account.reports.trial-balance-pdf', $this->buildTrialBalanceData(
+            $date,
+            $accountType,
+            $scope['selectedBranchId'],
+            $scope['isConsolidated']
+        ) + $scope);
     }
 
-    protected function buildProfitLossData(string $startDate, string $endDate): array
+    protected function buildProfitLossData(string $startDate, string $endDate, ?int $reportBranchId = null, bool $isConsolidated = false): array
     {
         $this->syncAutoDebitIncomeRecognitions();
 
         $incomeEntries = JournalEntry::with('glAccount')
             ->where('status', 'posted')
             ->where('account_type', 'income')
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereBetween('entry_date', [$startDate, $endDate])
             ->get();
 
@@ -966,18 +1699,55 @@ class AccountController extends Controller
             ->values();
 
         $expenses = Expense::where('status', 'posted')
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereBetween('expense_date', [$startDate, $endDate])
             ->sum('amount');
 
         $netProfit = $income - $expenses;
 
         $expensesByCategory = Expense::where('status', 'posted')
-            ->when($this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
             ->whereBetween('expense_date', [$startDate, $endDate])
             ->groupBy('category')
             ->selectRaw('category, SUM(amount) as total')
             ->get();
+
+        $incomeByBranch = $incomeEntries->groupBy('branch_id')->map(function ($entries, $branchId) {
+            $branch = $branchId ? Branch::find($branchId) : null;
+
+            return (object) [
+                'branch_name' => $branch?->branch_name ?? 'Central Office',
+                'income' => $entries->sum(fn ($entry) => (float) $entry->credit - (float) $entry->debit),
+            ];
+        });
+
+        $expenseByBranch = Expense::where('status', 'posted')
+            ->when($reportBranchId, fn ($q) => $q->where('branch_id', $reportBranchId))
+            ->when(!$reportBranchId && !$isConsolidated && $this->isBranchScoped(), fn ($q) => $q->where('branch_id', $this->branchId()))
+            ->whereBetween('expense_date', [$startDate, $endDate])
+            ->get()
+            ->groupBy('branch_id')
+            ->map(fn ($entries) => (float) $entries->sum('amount'));
+
+        $branchPerformance = collect($incomeByBranch->keys())
+            ->merge($expenseByBranch->keys())
+            ->unique()
+            ->map(function ($branchId) use ($incomeByBranch, $expenseByBranch) {
+                $branch = $branchId ? Branch::find($branchId) : null;
+                $income = (float) ($incomeByBranch[$branchId]->income ?? 0);
+                $expenses = (float) ($expenseByBranch[$branchId] ?? 0);
+
+                return (object) [
+                    'branch_name' => $incomeByBranch[$branchId]->branch_name ?? ($branch?->branch_name ?? 'Central Office'),
+                    'income' => $income,
+                    'expenses' => $expenses,
+                    'net_profit' => $income - $expenses,
+                ];
+            })
+            ->sortBy('branch_name')
+            ->values();
 
         return compact(
             'income',
@@ -987,6 +1757,7 @@ class AccountController extends Controller
             'expenses',
             'netProfit',
             'expensesByCategory',
+            'branchPerformance',
             'startDate',
             'endDate'
         );
@@ -997,15 +1768,22 @@ class AccountController extends Controller
     {
         $startDate = $request->filled('start_date') ? $request->start_date : now()->startOfYear()->toDateString();
         $endDate = $request->filled('end_date') ? $request->end_date : now()->toDateString();
+        $scope = $this->resolveReportScope($request);
 
-        return view('account.reports.profit-loss', $this->buildProfitLossData($startDate, $endDate));
+        return view('account.reports.profit-loss', $this->buildProfitLossData(
+            $startDate,
+            $endDate,
+            $scope['selectedBranchId'],
+            $scope['isConsolidated']
+        ) + $scope);
     }
 
     public function exportProfitLossExcel(Request $request): StreamedResponse
     {
         $startDate = $request->filled('start_date') ? $request->start_date : now()->startOfYear()->toDateString();
         $endDate = $request->filled('end_date') ? $request->end_date : now()->toDateString();
-        $data = $this->buildProfitLossData($startDate, $endDate);
+        $scope = $this->resolveReportScope($request);
+        $data = $this->buildProfitLossData($startDate, $endDate, $scope['selectedBranchId'], $scope['isConsolidated']) + $scope;
         $filename = 'profit-loss-' . $startDate . '-to-' . $endDate . '.csv';
 
         return response()->streamDownload(function () use ($data) {
@@ -1014,6 +1792,7 @@ class AccountController extends Controller
             fputcsv($handle, ['Profit & Loss']);
             fputcsv($handle, ['Start Date', $data['startDate']]);
             fputcsv($handle, ['End Date', $data['endDate']]);
+            fputcsv($handle, ['Report Scope', $data['scopeLabel']]);
             fputcsv($handle, ['Total Income', number_format($data['income'], 2, '.', '')]);
             fputcsv($handle, ['Other Income', number_format($data['otherIncome'], 2, '.', '')]);
             fputcsv($handle, ['Total Expenses', number_format($data['expenses'], 2, '.', '')]);
@@ -1056,8 +1835,14 @@ class AccountController extends Controller
     {
         $startDate = $request->filled('start_date') ? $request->start_date : now()->startOfYear()->toDateString();
         $endDate = $request->filled('end_date') ? $request->end_date : now()->toDateString();
+        $scope = $this->resolveReportScope($request);
 
-        return view('account.reports.profit-loss-pdf', $this->buildProfitLossData($startDate, $endDate));
+        return view('account.reports.profit-loss-pdf', $this->buildProfitLossData(
+            $startDate,
+            $endDate,
+            $scope['selectedBranchId'],
+            $scope['isConsolidated']
+        ) + $scope);
     }
 
     // Cash flow report

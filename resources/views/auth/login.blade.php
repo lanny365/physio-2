@@ -67,6 +67,52 @@
             margin-bottom: 20px;
             font-size: 13px;
         }
+        .password-age-preview {
+            display: none;
+            margin-top: 10px;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 13px;
+            border: 1px solid #dbeafe;
+            background: #f8fbff;
+        }
+        .password-age-preview.is-visible {
+            display: block;
+        }
+        .password-age-preview.preview-active {
+            border-color: #bfdbfe;
+            background: #eff6ff;
+            color: #1e3a8a;
+        }
+        .password-age-preview.preview-warning {
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #92400e;
+        }
+        .password-age-preview.preview-expired {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+        .password-age-preview.preview-exempt {
+            border-color: #c7d2fe;
+            background: #eef2ff;
+            color: #4338ca;
+        }
+        .password-age-preview.preview-not-found {
+            border-color: #e5e7eb;
+            background: #f9fafb;
+            color: #4b5563;
+        }
+        .password-age-preview-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .password-age-preview-meta {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-top: 6px;
+        }
         .footer-text {
             text-align: center;
             margin-top: 20px;
@@ -96,6 +142,10 @@
         @endif
 
         <div class="alert alert-info">
+            <strong><i class="fas fa-shield-alt"></i> Password Policy:</strong>
+            <div class="mt-2 mb-3">
+                <small>Every user except the super admin must change their password every 60 days.</small>
+            </div>
             <strong><i class="fas fa-info-circle"></i> Demo Credentials:</strong>
             <div class="mt-2">
                 <small><strong>Super Admin:</strong> superadmin@physiofit.com / password123</small><br>
@@ -112,12 +162,13 @@
         <form action="{{ route('login') }}" method="POST">
             @csrf
             <div class="mb-3">
-                <label for="email" class="form-label">Email Address</label>
+                <label for="email" class="form-label">Username / Email Address</label>
                 <input type="email" class="form-control @error('email') is-invalid @enderror" 
                        id="email" name="email" value="{{ old('email') }}" required autofocus>
                 @error('email')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
+                <div id="passwordAgePreview" class="password-age-preview" aria-live="polite"></div>
             </div>
 
             <div class="mb-3">
@@ -135,10 +186,130 @@
         </form>
 
         <div class="footer-text">
-            &copy; 2026 Physio Fit. All rights reserved.
+            <div>&copy; 2026 Physio Fit. All rights reserved.</div>
+            <div>Trademark. Developed by App-Gate Nigeria.</div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (() => {
+            const emailInput = document.getElementById('email');
+            const preview = document.getElementById('passwordAgePreview');
+            const lookupUrl = @json(route('login.password-age'));
+
+            if (!emailInput || !preview) {
+                return;
+            }
+
+            let debounceTimer = null;
+            let activeLookup = 0;
+
+            const resetPreview = () => {
+                preview.className = 'password-age-preview';
+                preview.innerHTML = '';
+            };
+
+            const renderPreview = (payload) => {
+                const styleMap = {
+                    active: 'preview-active',
+                    warning: 'preview-warning',
+                    expired: 'preview-expired',
+                    exempt: 'preview-exempt',
+                    not_found: 'preview-not-found',
+                };
+
+                const titleMap = {
+                    active: '',
+                    warning: 'Password Age Warning',
+                    expired: 'Password Expired',
+                    exempt: 'Password Age Exempt',
+                    not_found: 'User Not Found',
+                };
+
+                preview.className = `password-age-preview is-visible ${styleMap[payload.status] || 'preview-active'}`;
+
+                let details = '';
+
+                if (payload.status === 'active' || payload.status === 'warning') {
+                    details = `
+                        <div><strong>Password age:</strong> ${payload.password_age_days} day${payload.password_age_days === 1 ? '' : 's'}</div>
+                        <div><strong>Countdown:</strong> ${payload.expires_in_label}</div>
+                    `;
+                } else if (payload.status === 'expired') {
+                    details = `
+                        <div><strong>Password age:</strong> ${payload.password_age_days} day${payload.password_age_days === 1 ? '' : 's'}</div>
+                        <div><strong>Countdown:</strong> Expired</div>
+                    `;
+                }
+
+                const meta = payload.role || payload.branch
+                    ? `<div class="password-age-preview-meta">${[payload.role, payload.branch].filter(Boolean).join(' • ')}</div>`
+                    : '';
+
+                preview.innerHTML = `
+                    ${titleMap[payload.status] ? `<div class="password-age-preview-title">${titleMap[payload.status]}</div>` : ''}
+                    ${payload.message ? `<div>${payload.message}</div>` : ''}
+                    ${details}
+                    ${meta}
+                `;
+            };
+
+            const lookupPasswordAge = async () => {
+                const email = emailInput.value.trim();
+
+                if (email === '') {
+                    resetPreview();
+                    return;
+                }
+
+                activeLookup += 1;
+                const lookupId = activeLookup;
+
+                try {
+                    const url = new URL(lookupUrl, window.location.origin);
+                    url.searchParams.set('email', email);
+
+                    const response = await fetch(url.toString(), {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+
+                    if (lookupId !== activeLookup) {
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        resetPreview();
+                        return;
+                    }
+
+                    const payload = await response.json();
+                    renderPreview(payload);
+                } catch (error) {
+                    resetPreview();
+                }
+            };
+
+            const scheduleLookup = () => {
+                window.clearTimeout(debounceTimer);
+                debounceTimer = window.setTimeout(lookupPasswordAge, 450);
+            };
+
+            emailInput.addEventListener('input', scheduleLookup);
+            emailInput.addEventListener('blur', lookupPasswordAge);
+
+            if (emailInput.value.trim() !== '') {
+                lookupPasswordAge();
+            }
+        })();
+    </script>
 </body>
 </html>
+
+
+
+

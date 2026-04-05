@@ -11,6 +11,7 @@ class BankAccount extends Model
 
     protected $fillable = [
         'branch_id',
+        'gl_account_id',
         'payment_channel',
         'account_name',
         'bank_name',
@@ -26,5 +27,10 @@ class BankAccount extends Model
     public function branch()
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function glAccount()
+    {
+        return $this->belongsTo(GlAccount::class);
     }
 }

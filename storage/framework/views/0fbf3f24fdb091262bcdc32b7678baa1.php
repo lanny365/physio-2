@@ -8,209 +8,262 @@
         body {
             font-family: Arial, sans-serif;
             color: #1f2937;
-            margin: 24px;
+            margin: 14px 16px;
         }
 
         .header {
-            margin-bottom: 20px;
+            margin-bottom: 12px;
         }
 
         .header h1 {
-            margin: 0 0 6px;
-            font-size: 24px;
+            margin: 0 0 4px;
+            font-size: 15px;
         }
 
         .meta {
             color: #6b7280;
-            font-size: 13px;
+            font-size: 10px;
+            margin-bottom: 2px;
         }
 
         .summary {
-            display: table;
             width: 100%;
-            margin: 16px 0 22px;
+            border-collapse: collapse;
+            margin-bottom: 12px;
         }
 
-        .summary-row {
-            display: table-row;
-        }
-
-        .summary-cell {
-            display: table-cell;
+        .summary td {
             border: 1px solid #d1d5db;
-            padding: 10px 12px;
-            width: 25%;
+            padding: 6px 8px;
+            vertical-align: top;
+            width: 33.33%;
         }
 
         .summary-label {
             display: block;
-            font-size: 11px;
+            font-size: 8px;
             text-transform: uppercase;
             color: #6b7280;
             margin-bottom: 4px;
         }
 
-        .summary-value {
-            font-size: 18px;
-            font-weight: bold;
+        .summary-line {
+            font-size: 10px;
+            margin-bottom: 2px;
         }
 
-        table {
+        .debit {
+            color: #b91c1c;
+        }
+
+        .credit {
+            color: #15803d;
+        }
+
+        table.report-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
+            font-size: 9px;
+            margin-bottom: 12px;
         }
 
-        th, td {
+        .report-table th,
+        .report-table td {
             border: 1px solid #d1d5db;
-            padding: 8px;
+            padding: 4px 5px;
+            vertical-align: top;
         }
 
-        th {
+        .report-table th {
             background: #f3f4f6;
-            text-align: left;
+            text-align: center;
+            font-size: 8px;
+            text-transform: uppercase;
         }
 
         .text-end {
             text-align: right;
         }
 
-        .negative {
-            color: #b91c1c;
-            font-weight: bold;
+        .group-row td {
+            background: #f8fafc;
         }
 
-        .positive {
-            color: #15803d;
-            font-weight: bold;
+        .detail-cell {
+            padding-left: 12px !important;
         }
 
         .footer-note {
-            margin-top: 12px;
-            font-size: 11px;
+            font-size: 8px;
             color: #6b7280;
         }
 
         @media print {
             body {
-                margin: 12mm;
+                margin: 8mm;
             }
         }
     </style>
 </head>
 <body>
-    <?php
-        $balanceClass = function ($amount) {
-            $numeric = (float) $amount;
+<?php
+    $isConsolidated = $isConsolidated ?? (($scope ?? 'consolidated') === 'consolidated');
+    $formatAmount = fn ($amount) => 'N' . number_format((float) $amount, 2);
+    $formatNetBalance = function ($amount) use ($formatAmount) {
+        $amount = (float) $amount;
 
-            if ($numeric < 0) {
-                return 'negative';
-            }
+        if ($amount > 0) {
+            return '<span class="debit">' . $formatAmount($amount) . ' Dr</span>';
+        }
 
-            if ($numeric > 0) {
-                return 'positive';
-            }
+        if ($amount < 0) {
+            return '<span class="credit">' . $formatAmount(abs($amount)) . ' Cr</span>';
+        }
 
-            return '';
-        };
-        $balanceNatureClass = function ($amount) {
-            $numeric = (float) $amount;
+        return '-';
+    };
+    $trialGroups = $rows->groupBy(function ($row) use ($isConsolidated) {
+        $branchSuffix = $isConsolidated ? '' : ('|' . ($row->branch_code ?: 'central'));
 
-            if ($numeric < 0) {
-                return 'positive';
-            }
+        if ($row->sub_account_code) {
+            return 'sub:' . $row->sub_account_code . $branchSuffix;
+        }
 
-            if ($numeric > 0) {
-                return 'negative';
-            }
+        if ($row->detail_account_code) {
+            return 'detail:' . $row->detail_account_code . $branchSuffix;
+        }
 
-            return '';
-        };
-        $formatBalance = function ($amount) {
-            $numeric = (float) $amount;
-            $formatted = 'N' . number_format(abs($numeric), 2);
-
-            if ($numeric === 0.0) {
-                return $formatted;
-            }
-
-            return $formatted . ' ' . ($numeric < 0 ? 'Cr' : 'Dr');
-        };
-    ?>
+        return 'account:' . $row->account_code . $branchSuffix;
+    });
+?>
 
     <div class="header">
         <h1>Trial Balance</h1>
-        <div class="meta">As of <?php echo e(\Carbon\Carbon::parse($date)->format('F d, Y')); ?></div>
-        <div class="meta">Account Type Filter: <?php echo e($accountType ? ucfirst($accountType) : 'All'); ?></div>
+        <div class="meta">Date: <?php echo e(\Carbon\Carbon::parse($date)->format('F d, Y')); ?></div>
+        <div class="meta">Scope: <?php echo e($scopeLabel ?? 'Current Scope'); ?></div>
+        <div class="meta">Account Type: <?php echo e($accountType ? ucfirst($accountType) : 'All Accounts'); ?> | Status: <?php echo e($isBalanced ? 'Balanced' : 'Out of Balance'); ?></div>
     </div>
 
-    <div class="summary">
-        <div class="summary-row">
-            <div class="summary-cell">
-                <span class="summary-label">Opening</span>
-                <span class="summary-value <?php echo e($balanceNatureClass($openingDebits - $openingCredits)); ?>"><?php echo e($formatBalance($openingDebits - $openingCredits)); ?></span>
-            </div>
-            <div class="summary-cell">
-                <span class="summary-label">Debit</span>
-                <span class="summary-value <?php echo e($balanceClass($debits)); ?>">N<?php echo e(number_format($debits, 2)); ?></span>
-            </div>
-            <div class="summary-cell">
-                <span class="summary-label">Credit</span>
-                <span class="summary-value <?php echo e($balanceClass($credits)); ?>">N<?php echo e(number_format($credits, 2)); ?></span>
-            </div>
-            <div class="summary-cell">
-                <span class="summary-label">Balance</span>
-                <span class="summary-value <?php echo e($balanceNatureClass($balanceDebits - $balanceCredits)); ?>"><?php echo e($formatBalance($balanceDebits - $balanceCredits)); ?></span>
-            </div>
-        </div>
-    </div>
+    <table class="summary">
+        <tr>
+            <td>
+                <span class="summary-label">Opening Balance</span>
+                <div class="summary-line debit">Debit: <?php echo e($formatAmount($openingDebits)); ?></div>
+                <div class="summary-line credit">Credit: <?php echo e($formatAmount($openingCredits)); ?></div>
+            </td>
+            <td>
+                <span class="summary-label">Period Movement</span>
+                <div class="summary-line debit">Debit: <?php echo e($formatAmount($debits)); ?></div>
+                <div class="summary-line credit">Credit: <?php echo e($formatAmount($credits)); ?></div>
+            </td>
+            <td>
+                <span class="summary-label">Closing Balance</span>
+                <div class="summary-line debit">Debit: <?php echo e($formatAmount($balanceDebits)); ?></div>
+                <div class="summary-line credit">Credit: <?php echo e($formatAmount($balanceCredits)); ?></div>
+            </td>
+        </tr>
+    </table>
 
-    <table>
+    <?php if($branchSnapshots->isNotEmpty()): ?>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>Branch Office</th>
+                    <th>Opening Balance</th>
+                    <th>Movement Dr</th>
+                    <th>Movement Cr</th>
+                    <th>Closing Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php $__currentLoopData = $branchSnapshots; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $snapshot): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                    <tr>
+                        <td><?php echo e($snapshot->branch_name); ?></td>
+                        <td class="text-end"><?php echo $formatNetBalance($snapshot->opening_debit - $snapshot->opening_credit); ?></td>
+                        <td class="text-end debit"><?php echo e($formatAmount($snapshot->debit)); ?></td>
+                        <td class="text-end credit"><?php echo e($formatAmount($snapshot->credit)); ?></td>
+                        <td class="text-end"><?php echo $formatNetBalance($snapshot->closing_debit - $snapshot->closing_credit); ?></td>
+                    </tr>
+                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+
+    <table class="report-table">
         <thead>
             <tr>
-                <th>Account Code</th>
                 <th>Account Name</th>
-                <th>Type</th>
-                <th>Branch</th>
-                <th class="text-end">Opening</th>
-                <th class="text-end">Debit</th>
-                <th class="text-end">Credit</th>
-                <th class="text-end">Balance</th>
+                <th>Opening Balance</th>
+                <th>Dr</th>
+                <th>Cr</th>
+                <th>Closing Balance</th>
             </tr>
         </thead>
         <tbody>
-            <?php $__empty_1 = true; $__currentLoopData = $rows; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-                <tr>
-                    <td><?php echo e($row->account_code); ?></td>
-                    <td><?php echo e($row->account_name); ?></td>
-                    <td><?php echo e(ucfirst($row->account_type)); ?></td>
-                    <td><?php echo e($row->branch_name); ?></td>
-                    <td class="text-end <?php echo e($balanceNatureClass($row->opening_balance)); ?>"><?php echo e($formatBalance($row->opening_balance)); ?></td>
-                    <td class="text-end <?php echo e($balanceClass($row->debit)); ?>">N<?php echo e(number_format($row->debit, 2)); ?></td>
-                    <td class="text-end <?php echo e($balanceClass($row->credit)); ?>">N<?php echo e(number_format($row->credit, 2)); ?></td>
-                    <td class="text-end <?php echo e($balanceNatureClass($row->final_balance)); ?>"><?php echo e($formatBalance($row->final_balance)); ?></td>
-                </tr>
+            <?php $__empty_1 = true; $__currentLoopData = $trialGroups; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $groupRows): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+                <?php
+                    $groupLead = $groupRows->first();
+                    $hasDetailRows = $groupRows->contains(fn ($item) => filled($item->detail_account_code));
+                ?>
+                <?php if($groupLead->sub_account_code): ?>
+                    <tr class="group-row">
+                        <td colspan="5">
+                            <strong><?php echo e($groupLead->sub_account_name); ?></strong><br>
+                            <span class="meta"><?php echo e($groupLead->sub_account_code); ?> | <?php echo e(ucfirst($groupLead->account_type)); ?> | <?php echo e($groupLead->branch_name); ?><?php echo e($groupLead->branch_code ? ' | ' . $groupLead->branch_code : ''); ?></span>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+
+                <?php $__currentLoopData = $groupRows; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                    <?php
+                        $openingDebit = max((float) $row->opening_balance, 0);
+                        $openingCredit = abs(min((float) $row->opening_balance, 0));
+                        $closingDebit = max((float) $row->final_balance, 0);
+                        $closingCredit = abs(min((float) $row->final_balance, 0));
+                        $showAsDetailRow = $hasDetailRows && filled($row->detail_account_code);
+                    ?>
+                    <tr>
+                        <td class="<?php echo e($showAsDetailRow ? 'detail-cell' : ''); ?>">
+                            <?php if($showAsDetailRow): ?>
+                                <span style="font-size: 7px; color: #6b7280;"><?php echo e($row->detail_account_name); ?></span><br>
+                            <?php else: ?>
+                                <strong><?php echo e($row->detail_account_name ?: $row->account_name); ?></strong><br>
+                            <?php endif; ?>
+                            <span class="meta"><?php echo e($row->detail_account_code ?: $row->account_code); ?> | <?php echo e(ucfirst($row->account_type)); ?> | <?php echo e($row->branch_name); ?><?php echo e($row->branch_code ? ' | ' . $row->branch_code : ''); ?></span>
+                        </td>
+                        <td class="text-end"><?php echo $formatNetBalance($row->opening_balance); ?></td>
+                        <td class="text-end debit"><?php echo e($row->debit > 0 ? $formatAmount($row->debit) : '-'); ?></td>
+                        <td class="text-end credit"><?php echo e($row->credit > 0 ? $formatAmount($row->credit) : '-'); ?></td>
+                        <td class="text-end"><?php echo $formatNetBalance($row->final_balance); ?></td>
+                    </tr>
+                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                 <tr>
-                    <td colspan="8" class="text-end">No posted journal balances found for this report date.</td>
+                    <td colspan="5" class="text-end">No posted journal balances found for this report date.</td>
                 </tr>
             <?php endif; ?>
         </tbody>
         <?php if($rows->isNotEmpty()): ?>
             <tfoot>
                 <tr>
-                    <th colspan="4">Total</th>
-                    <th class="text-end <?php echo e($balanceNatureClass($openingDebits - $openingCredits)); ?>"><?php echo e($formatBalance($openingDebits - $openingCredits)); ?></th>
-                    <th class="text-end <?php echo e($balanceClass($debits)); ?>">N<?php echo e(number_format($debits, 2)); ?></th>
-                    <th class="text-end <?php echo e($balanceClass($credits)); ?>">N<?php echo e(number_format($credits, 2)); ?></th>
-                    <th class="text-end <?php echo e($balanceNatureClass($balanceDebits - $balanceCredits)); ?>"><?php echo e($formatBalance($balanceDebits - $balanceCredits)); ?></th>
+                    <th>Grand Total</th>
+                    <th class="text-end">
+                        <span class="debit"><?php echo e($formatAmount($openingDebits)); ?> Dr</span> /
+                        <span class="credit"><?php echo e($formatAmount($openingCredits)); ?> Cr</span>
+                    </th>
+                    <th class="text-end debit"><?php echo e($formatAmount($debits)); ?></th>
+                    <th class="text-end credit"><?php echo e($formatAmount($credits)); ?></th>
+                    <th class="text-end">
+                        <span class="debit"><?php echo e($formatAmount($balanceDebits)); ?> Dr</span> /
+                        <span class="credit"><?php echo e($formatAmount($balanceCredits)); ?> Cr</span>
+                    </th>
                 </tr>
             </tfoot>
         <?php endif; ?>
     </table>
 
     <div class="footer-note">
-        Generated from Physio Fit trial balance report.
+        Generated from <?php echo e(config('app.name', 'Physio Fit')); ?> trial balance report.
     </div>
 
     <script>

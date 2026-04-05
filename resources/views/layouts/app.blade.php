@@ -13,6 +13,467 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
     <style>
+        .success-popup-modal .modal-dialog {
+            max-width: 28rem;
+        }
+
+        .success-popup-modal .modal-content {
+            border: 0;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            background: transparent;
+            box-shadow: 0 1.25rem 2.75rem rgba(15, 69, 38, 0.18);
+        }
+
+        .success-popup-modal .modal-body {
+            padding: 0;
+        }
+
+        .success-popup-card {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(34, 197, 94, 0.18);
+            background:
+                radial-gradient(circle at top right, rgba(134, 239, 172, 0.28), transparent 32%),
+                radial-gradient(circle at bottom left, rgba(187, 247, 208, 0.3), transparent 28%),
+                linear-gradient(180deg, #fdfefe 0%, #f4fbf6 100%);
+            color: #163222;
+        }
+
+        .success-popup-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(140deg, rgba(22, 163, 74, 0.12), transparent 56%);
+            pointer-events: none;
+        }
+
+        .success-popup-shell {
+            position: relative;
+            z-index: 1;
+        }
+
+        .success-popup-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid rgba(22, 163, 74, 0.1);
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(8px);
+        }
+
+        .success-popup-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.7rem;
+            min-width: 0;
+        }
+
+        .success-popup-brand-icon {
+            width: 2.35rem;
+            height: 2.35rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.8rem;
+            background: linear-gradient(145deg, #0f766e 0%, #16a34a 100%);
+            color: #fff;
+            font-size: 0.95rem;
+            box-shadow: 0 0.55rem 1rem rgba(22, 163, 74, 0.18);
+        }
+
+        .success-popup-brand-label {
+            display: block;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #163222;
+            letter-spacing: 0.01em;
+        }
+
+        .success-popup-brand-meta {
+            display: block;
+            font-size: 0.69rem;
+            color: #5d7b69;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .success-popup-close {
+            flex-shrink: 0;
+            padding: 0.5rem;
+            border-radius: 999px;
+            background-color: rgba(22, 163, 74, 0.08);
+        }
+
+        .success-popup-content {
+            position: relative;
+            padding: 1.15rem 1rem 1rem;
+        }
+
+        .success-popup-kicker {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.55rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .success-popup-badge,
+        .success-popup-state {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.38rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .success-popup-badge {
+            background: rgba(13, 148, 136, 0.12);
+            color: #0f766e;
+        }
+
+        .success-popup-state {
+            background: rgba(22, 163, 74, 0.12);
+            color: #166534;
+        }
+
+        .success-popup-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.85rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .success-popup-icon {
+            width: 3.2rem;
+            height: 3.2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            background: linear-gradient(145deg, #16a34a 0%, #22c55e 100%);
+            color: #fff;
+            font-size: 1.2rem;
+            box-shadow: 0 0.8rem 1.4rem rgba(34, 197, 94, 0.2);
+            flex-shrink: 0;
+        }
+
+        .success-popup-copy {
+            min-width: 0;
+        }
+
+        .success-popup-title {
+            font-size: 1.2rem;
+            line-height: 1.15;
+            font-weight: 700;
+            color: #163222;
+            margin-bottom: 0.3rem;
+        }
+
+        .success-popup-message {
+            font-size: 0.9rem;
+            color: #40624f;
+            margin-bottom: 0;
+        }
+
+        .success-popup-note {
+            padding: 0.8rem 0.9rem;
+            border-radius: 0.9rem;
+            background: rgba(22, 163, 74, 0.08);
+            color: #335745;
+            font-size: 0.84rem;
+        }
+
+        .success-popup-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-top: 0.85rem;
+        }
+
+        .success-popup-actions small {
+            font-size: 0.76rem;
+            color: #6a8575;
+        }
+
+        .success-popup-btn {
+            min-width: 7.5rem;
+            padding: 0.58rem 1rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: 0 0.7rem 1.25rem rgba(34, 197, 94, 0.18);
+        }
+
+        .success-popup-progress {
+            height: 0.42rem;
+            background: rgba(22, 163, 74, 0.12);
+            overflow: hidden;
+        }
+
+        .success-popup-progress-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #0f766e 0%, #22c55e 55%, #86efac 100%);
+            transform-origin: left center;
+            animation: successPopupCountdown 4.8s linear forwards;
+        }
+
+        .warning-popup-modal .modal-dialog {
+            max-width: 28rem;
+        }
+
+        .warning-popup-modal .modal-content {
+            border: 0;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            background: transparent;
+            box-shadow: 0 1.25rem 2.75rem rgba(146, 64, 14, 0.18);
+        }
+
+        .warning-popup-modal .modal-body {
+            padding: 0;
+        }
+
+        .warning-popup-card {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(245, 158, 11, 0.24);
+            background:
+                radial-gradient(circle at top right, rgba(253, 224, 71, 0.22), transparent 34%),
+                radial-gradient(circle at bottom left, rgba(251, 191, 36, 0.2), transparent 28%),
+                linear-gradient(180deg, #fffdf7 0%, #fff8eb 100%);
+            color: #5b3414;
+        }
+
+        .warning-popup-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(140deg, rgba(245, 158, 11, 0.14), transparent 56%);
+            pointer-events: none;
+        }
+
+        .warning-popup-shell {
+            position: relative;
+            z-index: 1;
+        }
+
+        .warning-popup-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.14);
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(8px);
+        }
+
+        .warning-popup-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.7rem;
+            min-width: 0;
+        }
+
+        .warning-popup-brand-icon {
+            width: 2.35rem;
+            height: 2.35rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.8rem;
+            background: linear-gradient(145deg, #d97706 0%, #f59e0b 100%);
+            color: #fff;
+            font-size: 0.95rem;
+            box-shadow: 0 0.55rem 1rem rgba(245, 158, 11, 0.18);
+        }
+
+        .warning-popup-brand-label {
+            display: block;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #5b3414;
+            letter-spacing: 0.01em;
+        }
+
+        .warning-popup-brand-meta {
+            display: block;
+            font-size: 0.69rem;
+            color: #a16207;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .warning-popup-close {
+            flex-shrink: 0;
+            padding: 0.5rem;
+            border-radius: 999px;
+            background-color: rgba(245, 158, 11, 0.08);
+        }
+
+        .warning-popup-content {
+            position: relative;
+            padding: 1.15rem 1rem 1rem;
+        }
+
+        .warning-popup-kicker {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.55rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .warning-popup-badge,
+        .warning-popup-state {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.38rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .warning-popup-badge {
+            background: rgba(245, 158, 11, 0.14);
+            color: #b45309;
+        }
+
+        .warning-popup-state {
+            background: rgba(217, 119, 6, 0.12);
+            color: #92400e;
+        }
+
+        .warning-popup-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.85rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .warning-popup-icon {
+            width: 3.2rem;
+            height: 3.2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            background: linear-gradient(145deg, #f59e0b 0%, #fbbf24 100%);
+            color: #fff;
+            font-size: 1.2rem;
+            box-shadow: 0 0.8rem 1.4rem rgba(245, 158, 11, 0.22);
+            flex-shrink: 0;
+        }
+
+        .warning-popup-copy {
+            min-width: 0;
+        }
+
+        .warning-popup-title {
+            font-size: 1.2rem;
+            line-height: 1.15;
+            font-weight: 700;
+            color: #5b3414;
+            margin-bottom: 0.3rem;
+        }
+
+        .warning-popup-message {
+            font-size: 0.9rem;
+            color: #7c4a1d;
+            margin-bottom: 0;
+        }
+
+        .warning-popup-note {
+            padding: 0.8rem 0.9rem;
+            border-radius: 0.9rem;
+            background: rgba(245, 158, 11, 0.1);
+            color: #7c4a1d;
+            font-size: 0.84rem;
+        }
+
+        .warning-popup-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-top: 0.85rem;
+        }
+
+        .warning-popup-actions small {
+            font-size: 0.76rem;
+            color: #a16207;
+        }
+
+        .warning-popup-btn {
+            min-width: 9.5rem;
+            padding: 0.58rem 1rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: 0 0.7rem 1.25rem rgba(245, 158, 11, 0.18);
+        }
+
+        .warning-popup-progress {
+            height: 0.42rem;
+            background: rgba(245, 158, 11, 0.14);
+            overflow: hidden;
+        }
+
+        .warning-popup-progress-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #d97706 0%, #f59e0b 55%, #fde047 100%);
+            transform-origin: left center;
+            animation: successPopupCountdown 6.2s linear forwards;
+        }
+
+        @keyframes successPopupCountdown {
+            from {
+                transform: scaleX(1);
+            }
+            to {
+                transform: scaleX(0);
+            }
+        }
+
+        @media (max-width: 576px) {
+            .success-popup-header {
+                padding: 0.85rem 0.95rem;
+            }
+
+            .success-popup-content {
+                padding: 1rem 0.95rem 0.95rem;
+            }
+
+            .success-popup-title {
+                font-size: 1.08rem;
+            }
+
+            .success-popup-icon {
+                width: 3rem;
+                height: 3rem;
+                font-size: 1.05rem;
+            }
+
+            .success-popup-main {
+                flex-direction: column;
+            }
+        }
+
         .sidebar .nav-item.dropdown-sidebar {
             position: relative;
         }
@@ -40,6 +501,236 @@
             background-color: #dbe8ff;
             color: #0d6efd;
         }
+
+        .messenger-alert-stack {
+            position: fixed;
+            top: 5.5rem;
+            right: 1rem;
+            z-index: 1090;
+            width: min(24rem, calc(100vw - 1.5rem));
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            pointer-events: none;
+        }
+
+        .messenger-alert-toast {
+            pointer-events: auto;
+            border: 0;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 1rem 2rem rgba(15, 23, 42, 0.16);
+            backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.96);
+        }
+
+        .messenger-alert-toast.local {
+            border-left: 0.35rem solid #16a34a;
+        }
+
+        .messenger-alert-toast.other {
+            border-left: 0.35rem solid #0d6efd;
+        }
+
+        .messenger-alert-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.95rem 1rem 0.85rem;
+        }
+
+        .messenger-alert-icon {
+            width: 2.65rem;
+            height: 2.65rem;
+            flex-shrink: 0;
+            border-radius: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1rem;
+            background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+        }
+
+        .messenger-alert-toast.local .messenger-alert-icon {
+            background: linear-gradient(135deg, #16a34a 0%, #0f766e 100%);
+        }
+
+        .messenger-alert-copy {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .messenger-alert-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 0.45rem;
+            padding: 0.28rem 0.62rem;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            background: rgba(13, 110, 253, 0.12);
+            color: #0d6efd;
+        }
+
+        .messenger-alert-toast.local .messenger-alert-badge {
+            background: rgba(22, 163, 74, 0.12);
+            color: #15803d;
+        }
+
+        .messenger-alert-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #17324d;
+            margin-bottom: 0.2rem;
+        }
+
+        .messenger-alert-meta {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-bottom: 0.4rem;
+        }
+
+        .messenger-alert-preview {
+            font-size: 0.88rem;
+            color: #334155;
+            margin-bottom: 0;
+            word-break: break-word;
+        }
+
+        .messenger-alert-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0 1rem 0.95rem;
+        }
+
+        .messenger-alert-time {
+            font-size: 0.74rem;
+            color: #94a3b8;
+        }
+
+        .messenger-alert-open {
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 0.45rem 0.9rem;
+        }
+
+        .messenger-alert-toast.is-clickable {
+            cursor: pointer;
+        }
+
+        .messenger-preview-modal .modal-dialog {
+            max-width: 34rem;
+        }
+
+        .messenger-preview-modal .modal-content {
+            border: 0;
+            border-radius: 1.15rem;
+            overflow: hidden;
+            box-shadow: 0 1.4rem 2.9rem rgba(15, 23, 42, 0.2);
+        }
+
+        .messenger-preview-header {
+            padding: 1rem 1.1rem;
+            background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+            color: #fff;
+        }
+
+        .messenger-preview-title {
+            font-size: 1.02rem;
+            font-weight: 700;
+            margin-bottom: 0.15rem;
+        }
+
+        .messenger-preview-subtitle {
+            font-size: 0.82rem;
+            opacity: 0.88;
+            margin-bottom: 0;
+        }
+
+        .messenger-preview-body {
+            background: #f8fafc;
+            padding: 1rem;
+            max-height: 24rem;
+            overflow-y: auto;
+        }
+
+        .messenger-preview-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 9rem;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            padding: 1rem;
+        }
+
+        .messenger-preview-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .messenger-preview-item {
+            max-width: 85%;
+            padding: 0.8rem 0.9rem;
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 0.45rem 1rem rgba(15, 23, 42, 0.06);
+        }
+
+        .messenger-preview-item.is-mine {
+            margin-left: auto;
+            background: #dbeafe;
+        }
+
+        .messenger-preview-item-header {
+            font-size: 0.74rem;
+            color: #64748b;
+            margin-bottom: 0.32rem;
+            font-weight: 600;
+        }
+
+        .messenger-preview-item-body {
+            font-size: 0.88rem;
+            color: #1e293b;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .messenger-preview-item-attachment {
+            margin-top: 0.45rem;
+            font-size: 0.82rem;
+            color: #0f766e;
+            font-weight: 600;
+        }
+
+        .messenger-preview-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.9rem 1rem 1rem;
+            background: #fff;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        @media (max-width: 576px) {
+            .messenger-alert-stack {
+                top: 4.85rem;
+                right: 0.75rem;
+                left: 0.75rem;
+                width: auto;
+            }
+        }
     </style>
     @stack('styles')
 </head>
@@ -50,11 +741,17 @@
             <a class="navbar-brand" href="{{ route('dashboard') }}">
                 <i class="fas fa-heartbeat"></i> Physio Fit
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
+            <div class="d-flex align-items-center gap-2 ms-auto ms-lg-0">
+                <button class="btn btn-outline-light btn-sm d-md-none sidebar-toggle-btn" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation menu">
+                    <i class="fas fa-bars"></i>
+                    <span class="ms-1">Menu</span>
+                </button>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle account menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
+                <ul class="navbar-nav ms-auto align-items-lg-center">
                     <li class="nav-item">
                         <span class="navbar-text me-3">
                             <i class="fas fa-user"></i> {{ auth()->user()->name }}
@@ -63,6 +760,16 @@
                                 {{ auth()->user()->branch->branch_name ?? 'Central Office' }}
                             </span>
                         </span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('password.edit') }}">
+                            <i class="fas fa-key"></i> Password Manager
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('messenger.index') }}">
+                            <i class="fas fa-comments"></i> Messenger
+                        </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('logout') }}" 
@@ -82,177 +789,12 @@
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <nav class="col-md-2 d-md-block bg-light sidebar">
-                <div class="sidebar-sticky pt-3">
-                    <ul class="nav flex-column">
-                        <!-- Common Menu -->
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
-                                <i class="fas fa-tachometer-alt"></i> Dashboard
-                            </a>
-                        </li>
-
-                        <!-- Super Admin & Admin Menu -->
-                        @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole(\App\Models\Role::ADMIN))
-                            <li class="nav-item mt-3">
-                                <a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
-                                    <i class="fas fa-users"></i> User Management
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('wards.*') ? 'active' : '' }}" href="{{ route('wards.index') }}">
-                                    <i class="fas fa-hospital"></i> Ward Management
-                                </a>
-                            </li>
-                        @endif
-                        
-                        @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole(\App\Models\Role::ADMIN))
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('superadmin.setup.*') ? 'active' : '' }}" href="{{ route('superadmin.setup.index') }}">
-                                    <i class="fas fa-sliders-h"></i> System Setup
-                                </a>
-                            </li>
-                        @endif
-
-                        <!-- Care Staff Menu -->
-                        @if(auth()->user()->isCareStaff() || auth()->user()->isSuperUser())
-                            <li class="nav-item mt-3">
-                                <a class="nav-link {{ request()->routeIs('care.patients.*') ? 'active' : '' }}" href="{{ route('care.patients.index') }}">
-                                    <i class="fas fa-patients"></i> Manage Patients
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admissions.*') ? 'active' : '' }}" href="{{ route('admissions.index') }}">
-                                    <i class="fas fa-bed"></i> Admissions
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('care.reports.patient-report') ? 'active' : '' }}" href="{{ route('care.reports.patient-report') }}">
-                                    <i class="fas fa-notes-medical"></i> Patient Report
-                                </a>
-                            </li>
-                        @endif
-
-                        @if(auth()->user()->isPhysiotherapist() || auth()->user()->isSuperUser() || auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
-                            <li class="nav-item mt-3">
-                                <a class="nav-link {{ request()->routeIs('physiotherapy.assessments.*') ? 'active' : '' }}" href="{{ route('physiotherapy.assessments.index') }}">
-                                    <i class="fas fa-stethoscope"></i> Physio Assessments
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('physiotherapy.assessments.medical-history') ? 'active' : '' }}" href="{{ route('physiotherapy.assessments.medical-history') }}">
-                                    <i class="fas fa-file-medical"></i> Patient Medical History
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('physiotherapy.assessments.billing') ? 'active' : '' }}" href="{{ route('physiotherapy.assessments.billing') }}">
-                                    <i class="fas fa-money-check-alt"></i> Physio Billing
-                                </a>
-                            </li>
-                        @endif
-
-                        <!-- Cashier Menu -->
-                        @if(auth()->user()->isCashier() || auth()->user()->isSuperUser())
-                            <li class="nav-item mt-3">
-                                <a class="nav-link {{ request()->routeIs('cashier.make-payment*') ? 'active' : '' }}" href="{{ route('cashier.make-payment') }}">
-                                    <i class="fas fa-coins"></i> Make Payment
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('cashier.patient-wallets') ? 'active' : '' }}" href="{{ route('cashier.patient-wallets') }}">
-                                    <i class="fas fa-wallet"></i> Patient Wallets
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('cashier.reports.payments') ? 'active' : '' }}" href="{{ route('cashier.reports.payments') }}">
-                                    <i class="fas fa-file-alt"></i> Payment Report
-                                </a>
-                            </li>
-                        @endif
-
-                        <!-- Account Menu -->
-                        @if(auth()->user()->isAccountStaff() || auth()->user()->isSuperUser() || auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
-                            <li class="nav-item mt-3">
-                                <a class="nav-link {{ request()->routeIs('account.journal.create') ? 'active' : '' }}" href="{{ route('account.journal.create') }}">
-                                    <i class="fas fa-book"></i> Post Journal
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('account.expenses.create') ? 'active' : '' }}" href="{{ route('account.expenses.create') }}">
-                                    <i class="fas fa-receipt"></i> Post Expense
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('account.journal.index') ? 'active' : '' }}" href="{{ route('account.journal.index') }}">
-                                    <i class="fas fa-list"></i> Journal Entries
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('account.expenses.index') ? 'active' : '' }}" href="{{ route('account.expenses.index') }}">
-                                    <i class="fas fa-list"></i> Expenses
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('account.budgets.*') ? 'active' : '' }}" href="{{ route('account.budgets.index') }}">
-                                    <i class="fas fa-wallet"></i> Budgets
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('account.gl-setup.*') ? 'active' : '' }}" href="{{ route('account.gl-setup.index') }}">
-                                    <i class="fas fa-sitemap"></i> GL Setup
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('account.reports.patient-wallets') ? 'active' : '' }}" href="{{ route('account.reports.patient-wallets') }}">
-                                    <i class="fas fa-wallet"></i> Patient Wallets
-                                </a>
-                            </li>
-                            <li class="nav-item dropdown dropdown-sidebar">
-                                <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
-                                    <i class="fas fa-chart-line"></i> Financial Reports
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="{{ route('account.reports.patient-ledger') }}">Patient Ledger</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('account.reports.chart-of-accounts') }}">Chart of Account</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('account.reports.balance-sheet') }}">Balance Sheet</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('account.reports.trial-balance') }}">Trial Balance</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('account.reports.profit-loss') }}">Profit & Loss</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('account.reports.cash-flow') }}">Cash Flow</a></li>
-                                </ul>
-                            </li>
-                        @endif
-
-                        <!-- Reports Menu -->
-                        @if(auth()->user()->isCareStaff() || auth()->user()->isSuperUser() || auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
-                            <li class="nav-item mt-3 dropdown dropdown-sidebar">
-                                <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
-                                    <i class="fas fa-chart-bar"></i> Reports
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="{{ route('reports.admissions') }}">Admissions Report</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('reports.demographics') }}">Patient Demographics</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('reports.ward-occupancy') }}">Ward Occupancy</a></li>
-                                    @if(auth()->user()->isSuperUser() || auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
-                                        <li><a class="dropdown-item" href="{{ route('reports.revenue') }}">Revenue Report</a></li>
-                                    @endif
-                                </ul>
-                            </li>
-                        @endif
-
-                        <!-- Audit Trail (Super Admin & Admin) -->
-                        @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole(\App\Models\Role::ADMIN))
-                            <li class="nav-item mt-3">
-                                <a class="nav-link {{ request()->routeIs('audit-trails.*') ? 'active' : '' }}" href="{{ route('audit-trails.index') }}">
-                                    <i class="fas fa-history"></i> Audit Trail
-                                </a>
-                            </li>
-                        @endif
-                    </ul>
-                </div>
+            <nav class="col-12 col-md-3 col-lg-2 bg-light sidebar collapse d-md-block" id="sidebarMenu">
+                @include('layouts.partials.sidebar')
             </nav>
 
             <!-- Main Content -->
-            <main class="col-md-10 ms-sm-auto px-md-4 main-content">
+            <main class="col-12 col-md-9 col-lg-10 ms-sm-auto px-md-4 main-content">
                 <!-- Alerts -->
                 @if($errors->any())
                     <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
@@ -266,10 +808,121 @@
                     </div>
                 @endif
 
-                @if(session('success'))
-                    <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
-                        <i class="fas fa-check-circle"></i> {{ session('success') }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                @if(session('success') && !isset($setupPopup))
+                    @php
+                        $globalSuccessPopup = session('success_popup', []);
+                    @endphp
+                    <div class="modal fade success-popup-modal" id="globalSuccessPopup" tabindex="-1" aria-labelledby="globalSuccessPopupLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-body">
+                                    <div class="success-popup-card">
+                                        <div class="success-popup-shell">
+                                            <div class="success-popup-header">
+                                                <div class="success-popup-brand">
+                                                    <span class="success-popup-brand-icon">
+                                                        <i class="fas fa-heartbeat"></i>
+                                                    </span>
+                                                    <div>
+                                                        <span class="success-popup-brand-label">Physio Fit</span>
+                                                        <span class="success-popup-brand-meta">Application Message</span>
+                                                    </div>
+                                                </div>
+                                                <button type="button" class="btn-close success-popup-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="success-popup-content">
+                                                <div class="success-popup-kicker">
+                                                    <span class="success-popup-badge">
+                                                        <i class="{{ $globalSuccessPopup['badge_icon'] ?? 'fas fa-check-circle' }}"></i>
+                                                        {{ $globalSuccessPopup['badge'] ?? 'Action Completed' }}
+                                                    </span>
+                                                    <span class="success-popup-state">
+                                                        <i class="fas fa-check-circle"></i>
+                                                        Successful
+                                                    </span>
+                                                </div>
+                                                <div class="success-popup-main">
+                                                    <div class="success-popup-icon">
+                                                        <i class="{{ $globalSuccessPopup['icon'] ?? 'fas fa-check' }}"></i>
+                                                    </div>
+                                                    <div class="success-popup-copy">
+                                                        <div class="success-popup-title" id="globalSuccessPopupLabel">{{ $globalSuccessPopup['title'] ?? 'Success' }}</div>
+                                                        <p class="success-popup-message">{{ $globalSuccessPopup['message'] ?? session('success') }}</p>
+                                                    </div>
+                                                </div>
+                                                <div class="success-popup-note">{{ $globalSuccessPopup['note'] ?? 'The system has finished your request and you can keep working.' }}</div>
+                                                <div class="success-popup-actions">
+                                                    <small>This message will close automatically in a few seconds.</small>
+                                                    <button type="button" class="btn btn-success success-popup-btn" data-bs-dismiss="modal">{{ $globalSuccessPopup['button_label'] ?? 'Continue' }}</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="success-popup-progress" aria-hidden="true">
+                                            <div class="success-popup-progress-bar"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if(session('password_expiry_popup'))
+                    @php
+                        $passwordExpiryPopup = session('password_expiry_popup', []);
+                    @endphp
+                    <div class="modal fade warning-popup-modal" id="passwordExpiryWarningPopup" tabindex="-1" aria-labelledby="passwordExpiryWarningPopupLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-body">
+                                    <div class="warning-popup-card">
+                                        <div class="warning-popup-shell">
+                                            <div class="warning-popup-header">
+                                                <div class="warning-popup-brand">
+                                                    <span class="warning-popup-brand-icon">
+                                                        <i class="fas fa-key"></i>
+                                                    </span>
+                                                    <div>
+                                                        <span class="warning-popup-brand-label">Physio Fit</span>
+                                                        <span class="warning-popup-brand-meta">Password Reminder</span>
+                                                    </div>
+                                                </div>
+                                                <button type="button" class="btn-close warning-popup-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="warning-popup-content">
+                                                <div class="warning-popup-kicker">
+                                                    <span class="warning-popup-badge">
+                                                        <i class="fas fa-hourglass-half"></i>
+                                                        {{ ($passwordExpiryPopup['days_remaining'] ?? 0) === 1 ? '1 Day Left' : (($passwordExpiryPopup['days_remaining'] ?? 0) . ' Days Left') }}
+                                                    </span>
+                                                    <span class="warning-popup-state">
+                                                        <i class="fas fa-exclamation-triangle"></i>
+                                                        Action Needed
+                                                    </span>
+                                                </div>
+                                                <div class="warning-popup-main">
+                                                    <div class="warning-popup-icon">
+                                                        <i class="fas fa-shield-alt"></i>
+                                                    </div>
+                                                    <div class="warning-popup-copy">
+                                                        <div class="warning-popup-title" id="passwordExpiryWarningPopupLabel">{{ $passwordExpiryPopup['title'] ?? 'Password Expiry Warning' }}</div>
+                                                        <p class="warning-popup-message">{{ $passwordExpiryPopup['message'] ?? 'Your password is close to expiry. Please change it soon.' }}</p>
+                                                    </div>
+                                                </div>
+                                                <div class="warning-popup-note">Open Password Manager now so your access is not interrupted while working.</div>
+                                                <div class="warning-popup-actions">
+                                                    <small>This reminder appears on login during the last 10 days before expiry.</small>
+                                                    <a href="{{ route('password.manager') }}" class="btn btn-warning warning-popup-btn">{{ $passwordExpiryPopup['button_label'] ?? 'Open Password Manager' }}</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="warning-popup-progress" aria-hidden="true">
+                                            <div class="warning-popup-progress-bar"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 @endif
 
@@ -283,6 +936,30 @@
                 @if(session('info'))
                     <div class="alert alert-info alert-dismissible fade show mt-3" role="alert">
                         <i class="fas fa-info-circle"></i> {{ session('info') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                @endif
+
+                @if(auth()->check() && auth()->user()->shouldShowPasswordCountdown())
+                    @php
+                        $passwordDaysRemaining = auth()->user()->passwordDaysRemaining();
+                        $passwordExpired = auth()->user()->hasPasswordExpired();
+                    @endphp
+                    <div class="alert {{ $passwordExpired ? 'alert-danger' : 'alert-warning' }} alert-dismissible fade show mt-3 password-countdown-alert" role="alert">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                @if($passwordExpired)
+                                    <strong><i class="fas fa-key"></i> Password expired.</strong>
+                                    Change your password now to continue using Physio Fit.
+                                @else
+                                    <strong><i class="fas fa-hourglass-half"></i> Password countdown:</strong>
+                                    You have {{ $passwordDaysRemaining }} day{{ $passwordDaysRemaining === 1 ? '' : 's' }} left before your password must be changed.
+                                @endif
+                            </div>
+                            <a href="{{ route('password.edit') }}" class="btn btn-sm {{ $passwordExpired ? 'btn-danger' : 'btn-outline-dark' }}">
+                                <i class="fas fa-key"></i> Password Manager
+                            </a>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 @endif
@@ -303,11 +980,49 @@
         </div>
     </div>
 
+    @auth
+        <div
+            id="messengerAlertStack"
+            class="messenger-alert-stack"
+            data-alerts-url="{{ route('messenger.alerts') }}"
+            data-thread-url="{{ route('messenger.fetch') }}"
+            data-user-id="{{ auth()->id() }}"
+            aria-live="polite"
+            aria-atomic="true"
+        ></div>
+
+        <div class="modal fade messenger-preview-modal" id="messengerConversationPreview" tabindex="-1" aria-labelledby="messengerConversationPreviewLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="messenger-preview-header">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+                            <div>
+                                <div class="messenger-preview-title" id="messengerConversationPreviewLabel">Conversation Preview</div>
+                                <p class="messenger-preview-subtitle" id="messengerConversationPreviewMeta">Open a message alert to see the conversation here.</p>
+                            </div>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                    </div>
+                    <div class="messenger-preview-body" id="messengerConversationPreviewBody">
+                        <div class="messenger-preview-state">Waiting for a conversation preview.</div>
+                    </div>
+                    <div class="messenger-preview-footer">
+                        <small class="text-muted">You can continue the full chat from Messenger.</small>
+                        <a href="{{ route('messenger.index') }}" class="btn btn-primary btn-sm" id="messengerConversationPreviewLink">Open Full Messenger</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endauth
+
     <!-- Footer -->
     <footer class="footer bg-light text-center py-3 mt-5">
         <div class="container">
-            <p class="text-muted mb-0">
+            <p class="text-muted mb-1">
                 &copy; 2026 Physio Fit - Physiotherapy Organization Management System. All rights reserved.
+            </p>
+            <p class="text-muted small mb-0">
+                Trademark. Developed by App-Gate Nigeria.
             </p>
         </div>
     </footer>
@@ -318,6 +1033,281 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <!-- Custom JS -->
     <script src="{{ asset('js/script.js') }}"></script>
+    <script>
+        (() => {
+            const successPopupElement = document.getElementById('globalSuccessPopup');
+
+            if (!successPopupElement) {
+                return;
+            }
+
+            const successPopup = new bootstrap.Modal(successPopupElement);
+            successPopup.show();
+
+            window.setTimeout(() => {
+                successPopup.hide();
+            }, 4800);
+        })();
+
+        (() => {
+            const warningPopupElement = document.getElementById('passwordExpiryWarningPopup');
+
+            if (!warningPopupElement) {
+                return;
+            }
+
+            const warningPopup = new bootstrap.Modal(warningPopupElement);
+            warningPopup.show();
+
+            window.setTimeout(() => {
+                warningPopup.hide();
+            }, 6200);
+        })();
+
+        (() => {
+            const alertStack = document.getElementById('messengerAlertStack');
+
+            if (!alertStack) {
+                return;
+            }
+
+            const alertsUrl = alertStack.dataset.alertsUrl;
+            const threadUrl = alertStack.dataset.threadUrl;
+            const userId = alertStack.dataset.userId;
+            const storageKey = `physio-fit-messenger-last-alert-${userId}`;
+            const bootstrapKey = `physio-fit-messenger-bootstrap-${userId}`;
+            const storage = window.sessionStorage;
+            const conversationPreviewElement = document.getElementById('messengerConversationPreview');
+            const conversationPreviewMeta = document.getElementById('messengerConversationPreviewMeta');
+            const conversationPreviewBody = document.getElementById('messengerConversationPreviewBody');
+            const conversationPreviewLink = document.getElementById('messengerConversationPreviewLink');
+            const conversationPreviewModal = conversationPreviewElement ? new bootstrap.Modal(conversationPreviewElement) : null;
+            let lastAlertId = Number(storage.getItem(storageKey) || 0);
+            let isPolling = false;
+
+            const saveLastAlertId = (value) => {
+                const numericValue = Number(value || 0);
+
+                if (!Number.isFinite(numericValue) || numericValue < 0) {
+                    return;
+                }
+
+                lastAlertId = numericValue;
+                storage.setItem(storageKey, String(numericValue));
+            };
+
+            const escapeHtml = (value) => String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+
+            const showAlertToast = (alert) => {
+                const toastElement = document.createElement('div');
+                toastElement.className = `toast messenger-alert-toast is-clickable ${escapeHtml(alert.scope || 'other')}`;
+                toastElement.setAttribute('role', 'alert');
+                toastElement.setAttribute('aria-live', 'assertive');
+                toastElement.setAttribute('aria-atomic', 'true');
+
+                toastElement.innerHTML = `
+                    <div class="messenger-alert-header">
+                        <div class="messenger-alert-icon">
+                            <i class="fas ${alert.thread_type === 'branch' ? 'fa-building' : 'fa-comments'}"></i>
+                        </div>
+                        <div class="messenger-alert-copy">
+                            <div class="messenger-alert-badge">
+                                <i class="fas fa-bell"></i>
+                                ${escapeHtml(alert.scope_label)}
+                            </div>
+                            <div class="messenger-alert-title">${escapeHtml(alert.sender_name)}</div>
+                            <div class="messenger-alert-meta">${escapeHtml(alert.thread_label)} - ${escapeHtml(alert.sender_branch)}</div>
+                            <p class="messenger-alert-preview">${escapeHtml(alert.preview)}</p>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                    <div class="messenger-alert-actions">
+                        <span class="messenger-alert-time">${escapeHtml(alert.created_at || 'Just now')}</span>
+                        <button type="button" class="btn btn-primary btn-sm messenger-alert-open">View Chat</button>
+                    </div>
+                `;
+
+                alertStack.appendChild(toastElement);
+
+                const toast = new bootstrap.Toast(toastElement, {
+                    autohide: true,
+                    delay: 9000,
+                });
+
+                toastElement.addEventListener('hidden.bs.toast', () => {
+                    toastElement.remove();
+                });
+
+                const openButton = toastElement.querySelector('.messenger-alert-open');
+                openButton?.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    openConversationPreview(alert);
+                });
+
+                toastElement.addEventListener('click', (event) => {
+                    if (event.target.closest('.btn-close')) {
+                        return;
+                    }
+
+                    openConversationPreview(alert);
+                });
+
+                toast.show();
+            };
+
+            const renderConversationPreview = (messages = []) => {
+                if (!messages.length) {
+                    conversationPreviewBody.innerHTML = '<div class="messenger-preview-state">No conversation messages were found yet.</div>';
+                    return;
+                }
+
+                const recentMessages = messages.slice(-8);
+
+                conversationPreviewBody.innerHTML = `
+                    <div class="messenger-preview-list">
+                        ${recentMessages.map((message) => {
+                            const attachment = message.has_attachment
+                                ? `<div class="messenger-preview-item-attachment">${message.is_voice ? 'Voice note attached' : `Attachment: ${escapeHtml(message.attachment_name || 'File')}`}</div>`
+                                : '';
+                            const body = message.body
+                                ? `<div class="messenger-preview-item-body">${escapeHtml(message.body)}</div>`
+                                : '';
+
+                            return `
+                                <div class="messenger-preview-item ${message.is_mine ? 'is-mine' : ''}">
+                                    <div class="messenger-preview-item-header">${escapeHtml(message.sender_name)} - ${escapeHtml(message.created_at || 'Just now')}</div>
+                                    ${body || '<div class="messenger-preview-item-body">Attachment message</div>'}
+                                    ${attachment}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            };
+
+            const openConversationPreview = async (alert) => {
+                if (!conversationPreviewModal) {
+                    window.location.href = alert.open_url;
+                    return;
+                }
+
+                conversationPreviewMeta.textContent = `${alert.thread_label} - ${alert.sender_branch}`;
+                conversationPreviewBody.innerHTML = '<div class="messenger-preview-state">Loading conversation...</div>';
+                conversationPreviewLink.href = alert.open_url;
+                conversationPreviewModal.show();
+
+                try {
+                    const url = new URL(threadUrl, window.location.origin);
+                    url.searchParams.set('type', alert.thread_type);
+
+                    if (alert.thread_type === 'direct' && alert.recipient_user_id) {
+                        url.searchParams.set('user', String(alert.recipient_user_id));
+                    }
+
+                    if (alert.thread_type === 'branch' && alert.recipient_branch_id) {
+                        url.searchParams.set('branch', String(alert.recipient_branch_id));
+                    }
+
+                    const response = await fetch(url.toString(), {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+
+                    if (!response.ok) {
+                        conversationPreviewBody.innerHTML = '<div class="messenger-preview-state">Unable to load this conversation right now.</div>';
+                        return;
+                    }
+
+                    const payload = await response.json();
+                    renderConversationPreview(payload.messages || []);
+                } catch (error) {
+                    conversationPreviewBody.innerHTML = '<div class="messenger-preview-state">Unable to load this conversation right now.</div>';
+                    console.debug('Messenger conversation preview failed.', error);
+                }
+            };
+
+            const pollAlerts = async (bootstrapOnly = false) => {
+                if (isPolling) {
+                    return;
+                }
+
+                isPolling = true;
+
+                try {
+                    const url = new URL(alertsUrl, window.location.origin);
+                    url.searchParams.set('after_id', String(lastAlertId));
+
+                    if (bootstrapOnly) {
+                        url.searchParams.set('bootstrap', '1');
+                        url.searchParams.set('include_existing', '1');
+                    }
+
+                    const response = await fetch(url.toString(), {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+
+                    if (!response.ok) {
+                        return;
+                    }
+
+                    const payload = await response.json();
+
+                    if (Number(payload.latest_id || 0) < lastAlertId) {
+                        saveLastAlertId(payload.latest_id || 0);
+                    }
+
+                    if (bootstrapOnly) {
+                        (payload.alerts || []).forEach((alert) => showAlertToast(alert));
+                        saveLastAlertId(payload.latest_id || 0);
+                        storage.setItem(bootstrapKey, '1');
+                        return;
+                    }
+
+                    (payload.alerts || []).forEach((alert) => showAlertToast(alert));
+                    saveLastAlertId(payload.latest_id || 0);
+                } catch (error) {
+                    console.debug('Messenger alert polling failed.', error);
+                } finally {
+                    isPolling = false;
+                }
+            };
+
+            const startPolling = () => {
+                pollAlerts(false);
+                window.setInterval(() => pollAlerts(false), 8000);
+            };
+
+            if (lastAlertId > 0) {
+                storage.setItem(bootstrapKey, '1');
+                startPolling();
+                return;
+            }
+
+            if (storage.getItem(bootstrapKey) === '1') {
+                startPolling();
+                return;
+            }
+
+            pollAlerts(true).finally(startPolling);
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>
+
+
+
+

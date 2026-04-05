@@ -107,6 +107,7 @@
     <div class="header">
         <h1>Profit & Loss</h1>
         <div class="meta">From {{ \Carbon\Carbon::parse($startDate)->format('F d, Y') }} to {{ \Carbon\Carbon::parse($endDate)->format('F d, Y') }}</div>
+        <div class="meta">Report Scope: {{ $scopeLabel ?? 'Current Scope' }}</div>
     </div>
 
     <div class="summary">
@@ -175,6 +176,32 @@
             @endforelse
         </tbody>
     </table>
+
+    @if($branchPerformance->isNotEmpty())
+        <h2>Branch Performance</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Branch Office</th>
+                    <th class="text-end">Income</th>
+                    <th class="text-end">Expenses</th>
+                    <th class="text-end">Net Profit</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($branchPerformance as $branch)
+                    <tr>
+                        <td>{{ $branch->branch_name }}</td>
+                        <td class="text-end positive">N{{ number_format($branch->income, 2) }}</td>
+                        <td class="text-end negative">N{{ number_format($branch->expenses, 2) }}</td>
+                        <td class="text-end {{ $branch->net_profit >= 0 ? 'positive' : 'negative' }}">
+                            {{ $branch->net_profit >= 0 ? 'N' . number_format($branch->net_profit, 2) : '-N' . number_format(abs($branch->net_profit), 2) }}
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 
     <h2>Credit Detail</h2>
     <table>

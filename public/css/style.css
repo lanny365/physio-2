@@ -606,3 +606,199 @@ a:hover {
         border: 1px solid #ddd;
     }
 }
+
+/* ============================================
+   Shared Responsive Enhancements
+   ============================================ */
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.navbar .container-fluid {
+    gap: 0.75rem;
+}
+
+.navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: normal;
+}
+
+.sidebar-toggle-btn {
+    border-color: rgba(255, 255, 255, 0.45);
+    color: #fff;
+}
+
+.sidebar-toggle-btn:hover,
+.sidebar-toggle-btn:focus {
+    border-color: rgba(255, 255, 255, 0.75);
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.main-content {
+    min-width: 0;
+}
+
+.page-header,
+.page-header.d-flex {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.page-header h1 {
+    margin-bottom: 0;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.auto-table-responsive {
+    margin-bottom: 1rem;
+}
+
+.main-content .table-responsive > .table {
+    min-width: 640px;
+}
+
+.btn-group {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+@media (max-width: 991.98px) {
+    .navbar-text {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.5rem;
+        align-items: center;
+        white-space: normal;
+    }
+
+    .main-content {
+        padding: 1.25rem 1rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .sidebar {
+        display: block;
+        min-height: auto;
+        max-height: none;
+        padding: 0.5rem 0;
+        margin-bottom: 1rem;
+        border-right: 0;
+        border-bottom: 1px solid #dee2e6;
+        background-color: #fff;
+    }
+
+    .sidebar.collapse:not(.show) {
+        display: none;
+    }
+
+    .sidebar.collapse.show {
+        display: block;
+    }
+
+    .sidebar-sticky {
+        position: static;
+    }
+
+    .sidebar .nav-link {
+        padding: 0.85rem 1rem;
+    }
+
+    .sidebar .dropdown-sidebar .dropdown-menu {
+        width: calc(100% - 1rem);
+        margin-left: 1rem;
+    }
+
+    .main-content {
+        padding: 1rem 0.75rem;
+    }
+
+    .card-header,
+    .card-body {
+        padding: 1rem;
+    }
+
+    .page-header,
+    .page-header.d-flex {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .page-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .btn,
+    .form-control,
+    .form-select {
+        min-height: 44px;
+    }
+
+    .form-control,
+    .form-select {
+        font-size: 16px;
+    }
+
+    .btn-group > .btn,
+    .btn-group-sm > .btn {
+        flex: 1 1 auto;
+        border-radius: 6px !important;
+    }
+
+    .main-content .table-responsive > .table {
+        min-width: 560px;
+    }
+
+    .footer {
+        margin-top: 2rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .navbar-brand {
+        font-size: 1.15rem;
+    }
+
+    .navbar-text {
+        font-size: 0.85rem;
+    }
+
+    .badge {
+        white-space: normal;
+    }
+
+    .main-content {
+        padding: 0.85rem 0.5rem;
+    }
+
+    .card {
+        margin-bottom: 1rem;
+    }
+
+    .main-content .table-responsive > .table {
+        min-width: 520px;
+    }
+
+    .page-header h1 {
+        font-size: 1.35rem;
+    }
+}
+
+.password-countdown-alert .btn {
+    white-space: nowrap;
+}
+

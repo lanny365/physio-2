@@ -121,8 +121,10 @@ class UserSeeder extends Seeder
                     'role_id' => $roleId,
                     'branch_id' => $branchId,
                     'is_active' => $user['is_active'],
+                    'password_changed_at' => now(),
                 ]
             );
         }
     }
 }
+

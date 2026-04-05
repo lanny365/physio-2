@@ -8,9 +8,23 @@ use App\Models\Branch;
 use App\Models\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
 {
+    protected function buildUserSuccessPopup(string $title, string $message, string $note, string $icon = 'fas fa-user-check'): array
+    {
+        return [
+            'badge' => 'User Directory',
+            'badge_icon' => 'fas fa-users',
+            'title' => $title,
+            'icon' => $icon,
+            'message' => $message,
+            'note' => $note,
+            'button_label' => 'Continue',
+        ];
+    }
+
     // Index - list users
     public function index(Request $request)
     {
@@ -22,33 +36,32 @@ class UserManagementController extends Controller
             $query->where('branch_id', auth()->user()->branch_id);
         }
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone_number', 'like', "%{$search}%");
-            });
+        $directoryUsers = (clone $query)->orderBy('name')->get();
+        $filteredUsers = $directoryUsers->filter(function ($user) use ($request) {
+            if ($request->filled('role') && (int) $user->role_id !== (int) $request->role) {
+                return false;
+            }
+
+            if ($request->filled('branch_id') && (int) $user->branch_id !== (int) $request->branch_id) {
+                return false;
+            }
+
+            return true;
+        })->values();
+
+        $selectedUserId = $request->integer('user_id');
+        $selectedUser = $selectedUserId
+            ? $filteredUsers->firstWhere('id', $selectedUserId)
+            : $filteredUsers->first();
+
+        if ($selectedUser) {
+            $this->authorize('view', $selectedUser);
         }
 
-        if ($request->filled('role')) {
-            $query->where('role_id', $request->role);
-        }
-
-        if ($request->filled('branch_id')) {
-            $query->where('branch_id', $request->branch_id);
-        }
-
-        if ($request->status === 'active') {
-            $query->where('is_active', true);
-        } elseif ($request->status === 'inactive') {
-            $query->where('is_active', false);
-        }
-
-        $users = $query->orderBy('name')->paginate(15)->withQueryString();
         $branches = Branch::where('is_active', true)->orderBy('branch_name')->get();
+        $roles = Role::all();
 
-        return view('users.index', compact('users', 'branches'));
+        return view('users.index', compact('directoryUsers', 'branches', 'roles', 'selectedUser'));
     }
 
     // Create - show form
@@ -81,11 +94,20 @@ class UserManagementController extends Controller
         }
 
         $validated['password'] = Hash::make($validated['password']);
+        $validated['password_changed_at'] = now();
         
         $user = User::create($validated);
         AuditTrail::logCreate('User', $user->id, auth()->user());
 
-        return redirect()->route('users.show', $user)->with('success', 'User created successfully');
+        return redirect()
+            ->route('users.show', $user)
+            ->with('success', 'User created successfully')
+            ->with('success_popup', $this->buildUserSuccessPopup(
+                'User Created',
+                $user->name . ' was created successfully.',
+                'The new user account is ready for assignment and access control.',
+                'fas fa-user-plus'
+            ));
     }
 
     // Show - view single user
@@ -94,7 +116,10 @@ class UserManagementController extends Controller
         $this->authorize('view', $user);
         
         AuditTrail::logView('User', $user->id, auth()->user());
-        return view('users.show', compact('user'));
+        $roles = Role::all();
+        $branches = Branch::where('is_active', true)->orderBy('branch_name')->get();
+
+        return view('users.show', compact('user', 'roles', 'branches'));
     }
 
     // Edit - show edit form
@@ -125,14 +150,51 @@ class UserManagementController extends Controller
             $validated['branch_id'] = auth()->user()->branch_id;
         }
 
+        $targetRole = Role::find($validated['role_id']);
+        $currentEffectiveAllowed = $user->effectiveAllowedPermissions();
+        $currentEffectiveRestricted = $user->effectiveRestrictedPermissions();
+        $validated['permission_grants'] = array_values(array_intersect(
+            $currentEffectiveAllowed,
+            User::defaultExpandedRestrictedPermissionsForRole($targetRole?->name)
+        ));
+        $validated['permission_restrictions'] = array_values(array_intersect(
+            $currentEffectiveRestricted,
+            User::defaultExpandedAllowedPermissionsForRole($targetRole?->name)
+        ));
+
         if ($request->filled('password')) {
             $validated['password'] = Hash::make($request->password);
+            $validated['password_changed_at'] = now();
         }
 
         $user->update($validated);
         AuditTrail::logUpdate('User', $user->id, auth()->user(), $validated);
 
-        return redirect()->route('users.show', $user)->with('success', 'User updated successfully');
+        if ($request->boolean('return_to_directory')) {
+            return redirect()
+                ->route('users.index', [
+                    'role' => $request->input('directory_role'),
+                    'branch_id' => $request->input('directory_branch_id'),
+                    'user_id' => $user->id,
+                ])
+                ->with('success', 'User updated successfully')
+                ->with('success_popup', $this->buildUserSuccessPopup(
+                    'User Updated',
+                    $user->name . ' was updated successfully.',
+                    'The user directory card now reflects the latest saved details.',
+                    'fas fa-user-pen'
+                ));
+        }
+
+        return redirect()
+            ->route('users.show', $user)
+            ->with('success', 'User updated successfully')
+            ->with('success_popup', $this->buildUserSuccessPopup(
+                'User Updated',
+                $user->name . ' was updated successfully.',
+                'The user profile has been saved and is ready for further changes.',
+                'fas fa-user-pen'
+            ));
     }
 
     // Deactivate user
@@ -143,7 +205,74 @@ class UserManagementController extends Controller
         $user->update(['is_active' => false]);
         AuditTrail::logUpdate('User', $user->id, auth()->user(), ['is_active' => false]);
 
-        return back()->with('success', 'User deactivated successfully');
+        return back()
+            ->with('success', 'User deactivated successfully')
+            ->with('success_popup', $this->buildUserSuccessPopup(
+                'User Deactivated',
+                $user->name . ' has been deactivated successfully.',
+                'This account can no longer sign in until it is activated again.',
+                'fas fa-user-slash'
+            ));
+    }
+
+    public function updatePermissions(Request $request, User $user)
+    {
+        $this->authorize('update', $user);
+
+        $allPermissions = User::allPermissionLabels();
+        $validated = $request->validate([
+            'permission_grants' => ['nullable', 'array'],
+            'permission_grants.*' => ['string', Rule::in($allPermissions)],
+            'permission_restrictions' => ['nullable', 'array'],
+            'permission_restrictions.*' => ['string', Rule::in($allPermissions)],
+            'directory_role' => ['nullable'],
+            'directory_branch_id' => ['nullable'],
+        ]);
+
+        $requestedGrants = User::sanitizePermissionList($validated['permission_grants'] ?? []);
+        $requestedRestrictions = User::sanitizePermissionList($validated['permission_restrictions'] ?? []);
+        $currentAllowed = $user->effectiveAllowedPermissions();
+        $currentRestricted = $user->effectiveRestrictedPermissions();
+
+        $grantsToAdd = array_values(array_intersect($requestedGrants, $currentRestricted));
+        $restrictionsToApply = array_values(array_intersect($requestedRestrictions, $currentAllowed));
+        $finalAllowed = array_values(array_unique(array_merge(
+            array_diff($currentAllowed, $restrictionsToApply),
+            $grantsToAdd
+        )));
+        $finalRestricted = array_values(array_diff(User::allPermissionLabels(), $finalAllowed));
+
+        $permissionGrants = array_values(array_intersect(
+            $finalAllowed,
+            $user->defaultExpandedRestrictedPermissions()
+        ));
+        $permissionRestrictions = array_values(array_intersect(
+            $finalRestricted,
+            $user->defaultExpandedAllowedPermissions()
+        ));
+
+        $user->update([
+            'permission_grants' => $permissionGrants,
+            'permission_restrictions' => $permissionRestrictions,
+        ]);
+        AuditTrail::logUpdate('User', $user->id, auth()->user(), [
+            'permission_grants' => $permissionGrants,
+            'permission_restrictions' => $permissionRestrictions,
+        ]);
+
+        return redirect()
+            ->route('users.index', [
+                'role' => $request->input('directory_role'),
+                'branch_id' => $request->input('directory_branch_id'),
+                'user_id' => $user->id,
+            ])
+            ->with('success', 'User permissions updated successfully')
+            ->with('success_popup', $this->buildUserSuccessPopup(
+                'Permissions Updated',
+                $user->name . ' permission settings were saved successfully.',
+                'The selected allow and restrict permission changes have been applied for this user.',
+                'fas fa-user-shield'
+            ));
     }
 
     // Activate user
@@ -154,7 +283,14 @@ class UserManagementController extends Controller
         $user->update(['is_active' => true]);
         AuditTrail::logUpdate('User', $user->id, auth()->user(), ['is_active' => true]);
 
-        return back()->with('success', 'User activated successfully');
+        return back()
+            ->with('success', 'User activated successfully')
+            ->with('success_popup', $this->buildUserSuccessPopup(
+                'User Activated',
+                $user->name . ' has been activated successfully.',
+                'This account can sign in again and continue using the application.',
+                'fas fa-user-check'
+            ));
     }
 
     // Delete user
@@ -165,7 +301,15 @@ class UserManagementController extends Controller
         AuditTrail::logDelete('User', $user->id, auth()->user());
         $user->forceDelete();
 
-        return redirect()->route('users.index')->with('success', 'User deleted successfully');
+        return redirect()
+            ->route('users.index')
+            ->with('success', 'User deleted successfully')
+            ->with('success_popup', $this->buildUserSuccessPopup(
+                'User Deleted',
+                $user->name . ' was removed successfully.',
+                'The user directory has been updated and the account is no longer available.',
+                'fas fa-trash'
+            ));
     }
 
     // Get audit trail for specific user
@@ -204,3 +348,5 @@ class UserManagementController extends Controller
         return view('audit-trails.index', compact('trails'));
     }
 }
+
+

@@ -1,0 +1,633 @@
+[
+    {
+        "title": "Physio Fit Training Manual",
+        "subtitle": "Beginner guide",
+        "items": [
+            "Beginner Software Guide",
+            "Download from page header",
+            "Use role-based chapters",
+            "Print page by page"
+        ],
+        "accent": "#0d6efd",
+        "slug": "physio-fit-training-manual-beginner-guide"
+    },
+    {
+        "title": "Table of Contents",
+        "subtitle": "Manual sections",
+        "items": [
+            "Role-Based Access Manual",
+            "User Access Profile",
+            "Quick Start Checklist",
+            "Software Functions Explained"
+        ],
+        "accent": "#198754",
+        "slug": "table-of-contents-manual-sections"
+    },
+    {
+        "title": "Super Admin",
+        "subtitle": "Role access page",
+        "items": [
+            "Full setup cards",
+            "User access control",
+            "Consolidated reports",
+            "Exception monitoring"
+        ],
+        "accent": "#6f42c1",
+        "slug": "super-admin-role-access-page"
+    },
+    {
+        "title": "Super User",
+        "subtitle": "Role access page",
+        "items": [
+            "Branch user control",
+            "Patient operations",
+            "Cashier flow",
+            "Accounting tools"
+        ],
+        "accent": "#6f42c1",
+        "slug": "super-user-role-access-page"
+    },
+    {
+        "title": "Admin",
+        "subtitle": "Role access page",
+        "items": [
+            "User directory",
+            "Ward control",
+            "System setup",
+            "Accounting reports"
+        ],
+        "accent": "#6f42c1",
+        "slug": "admin-role-access-page"
+    },
+    {
+        "title": "Care Staff",
+        "subtitle": "Role access page",
+        "items": [
+            "Patient registration",
+            "Admissions",
+            "Ward assignment",
+            "Patient report"
+        ],
+        "accent": "#6f42c1",
+        "slug": "care-staff-role-access-page"
+    },
+    {
+        "title": "Cashier",
+        "subtitle": "Role access page",
+        "items": [
+            "Make payment",
+            "Branch bank or POS",
+            "Receipt output",
+            "Wallet and payment report"
+        ],
+        "accent": "#6f42c1",
+        "slug": "cashier-role-access-page"
+    },
+    {
+        "title": "User Access Profile",
+        "subtitle": "Super Admin",
+        "items": [
+            "Full system setup",
+            "All user management",
+            "All branch operations",
+            "Accounting and reports"
+        ],
+        "accent": "#fd7e14",
+        "slug": "user-access-profile-super-admin"
+    },
+    {
+        "title": "Quick Start Checklist",
+        "subtitle": "First steps",
+        "items": [
+            "Start with the role chapter that matches the staff member being trained.",
+            "Use the snapshot panel under each role to recognize the key screen layout before live work begins.",
+            "Review the access list first so each person understands what menus and cards should appear for them.",
+            "Walk the trainee through the daily tasks for that role before moving into reports or exception handling."
+        ],
+        "accent": "#20c997",
+        "slug": "quick-start-checklist-first-steps"
+    },
+    {
+        "title": "Dashboard",
+        "subtitle": "Function guide",
+        "items": [
+            "Sign in and wait for the dashboard to load.",
+            "Check the branch and the cards visible on the screen.",
+            "Open the card or menu that matches the task you want to perform."
+        ],
+        "accent": "#dc3545",
+        "slug": "dashboard-function-guide"
+    },
+    {
+        "title": "Manage Patients",
+        "subtitle": "Function guide",
+        "items": [
+            "Open Manage Patients and choose to add or review a patient.",
+            "Enter the patient bio-data carefully, including contact and referral details.",
+            "Save the record and confirm the patient can now be used in admission, payment, and reports."
+        ],
+        "accent": "#dc3545",
+        "slug": "manage-patients-function-guide"
+    },
+    {
+        "title": "Admissions",
+        "subtitle": "Function guide",
+        "items": [
+            "Find the correct patient record.",
+            "Create or update the admission using the current ward and status.",
+            "Save and review the result so reports and occupancy records stay correct."
+        ],
+        "accent": "#dc3545",
+        "slug": "admissions-function-guide"
+    },
+    {
+        "title": "Patient Report",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the report and search or filter by the patient details you know.",
+            "Review the listed records and identify what needs action.",
+            "Move back into the patient or admission screen if an update is required."
+        ],
+        "accent": "#dc3545",
+        "slug": "patient-report-function-guide"
+    },
+    {
+        "title": "Make Payment",
+        "subtitle": "Function guide",
+        "items": [
+            "Search and select the correct patient.",
+            "Enter the amount and choose the correct branch bank or POS option.",
+            "Save the transaction and print or review the receipt if needed."
+        ],
+        "accent": "#dc3545",
+        "slug": "make-payment-function-guide"
+    },
+    {
+        "title": "Patient Wallets",
+        "subtitle": "Function guide",
+        "items": [
+            "Open Patient Wallets and find the patient.",
+            "Review current balance and recent wallet activity.",
+            "Escalate or collect payment if the balance is negative or insufficient."
+        ],
+        "accent": "#dc3545",
+        "slug": "patient-wallets-function-guide"
+    },
+    {
+        "title": "Payment Report",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the report and filter by date or patient if needed.",
+            "Review the transaction list and compare it with receipts or expected collections.",
+            "Investigate any missing, duplicated, or wrongly posted item immediately."
+        ],
+        "accent": "#dc3545",
+        "slug": "payment-report-function-guide"
+    },
+    {
+        "title": "Physio Assessments",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the assessment screen for the right patient.",
+            "Complete the required clinical fields carefully.",
+            "Save and review the record so future treatment staff can follow the case history."
+        ],
+        "accent": "#dc3545",
+        "slug": "physio-assessments-function-guide"
+    },
+    {
+        "title": "Patient Medical History",
+        "subtitle": "Function guide",
+        "items": [
+            "Search for the patient.",
+            "Read the previous assessment and history details.",
+            "Use the information to guide the next treatment or review step."
+        ],
+        "accent": "#dc3545",
+        "slug": "patient-medical-history-function-guide"
+    },
+    {
+        "title": "Physio Billing",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the billing screen and find the patient or treatment entry.",
+            "Review the billed item and compare it with the clinical activity performed.",
+            "Escalate or correct the case if the billing does not match the treatment work."
+        ],
+        "accent": "#dc3545",
+        "slug": "physio-billing-function-guide"
+    },
+    {
+        "title": "User Management",
+        "subtitle": "Function guide",
+        "items": [
+            "Select the user you want to review.",
+            "Set the right status, branch, and role.",
+            "Adjust permissions only if the role alone does not match the work required."
+        ],
+        "accent": "#dc3545",
+        "slug": "user-management-function-guide"
+    },
+    {
+        "title": "System Setup",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the setup card that matches what you need to maintain.",
+            "Create, update, or review the master record carefully.",
+            "Confirm the record is correct before users start live transactions."
+        ],
+        "accent": "#dc3545",
+        "slug": "system-setup-function-guide"
+    },
+    {
+        "title": "Ward Management",
+        "subtitle": "Function guide",
+        "items": [
+            "Open Ward Management.",
+            "Create or update the ward details and capacity information.",
+            "Save and confirm the ward is available for admission workflows."
+        ],
+        "accent": "#dc3545",
+        "slug": "ward-management-function-guide"
+    },
+    {
+        "title": "Post Journal",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the journal screen and enter the transaction details.",
+            "Select the correct debit and credit accounts.",
+            "Review both sides and save only when the entry balances correctly."
+        ],
+        "accent": "#dc3545",
+        "slug": "post-journal-function-guide"
+    },
+    {
+        "title": "Post Expense",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the expense form and enter the expense details.",
+            "Choose the correct accounts, amount, and branch context.",
+            "Save and confirm the expense appears in the expected reports."
+        ],
+        "accent": "#dc3545",
+        "slug": "post-expense-function-guide"
+    },
+    {
+        "title": "Budgets",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the budget area for the period you need.",
+            "Enter or review planned values by account or category.",
+            "Use reports later to compare actual activity against the budget."
+        ],
+        "accent": "#dc3545",
+        "slug": "budgets-function-guide"
+    },
+    {
+        "title": "Financial Reports",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the report you need, such as Trial Balance, Profit & Loss, or Patient Ledger.",
+            "Set the date, scope, or branch filters if required.",
+            "Review the totals and export PDF when a portable copy is needed."
+        ],
+        "accent": "#dc3545",
+        "slug": "financial-reports-function-guide"
+    },
+    {
+        "title": "Reports & Analytics",
+        "subtitle": "Function guide",
+        "items": [
+            "Choose the report that matches the question you want answered.",
+            "Apply date or record filters if needed.",
+            "Use the results to decide what operational follow-up is required."
+        ],
+        "accent": "#dc3545",
+        "slug": "reports-analytics-function-guide"
+    },
+    {
+        "title": "Training Manual",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the manual from the Reports area.",
+            "Read the role and function sections that match your work.",
+            "Download the PDF when you need a printable or shareable version."
+        ],
+        "accent": "#dc3545",
+        "slug": "training-manual-function-guide"
+    },
+    {
+        "title": "Audit Trail and Dispatch Log",
+        "subtitle": "Function guide",
+        "items": [
+            "Open the log you need to review.",
+            "Search for the user action or communication record in question.",
+            "Use the information to confirm what happened and whether follow-up is required."
+        ],
+        "accent": "#dc3545",
+        "slug": "audit-trail-and-dispatch-log-function-guide"
+    },
+    {
+        "title": "Dashboard",
+        "subtitle": "Module overview",
+        "items": [
+            "Users, wards, patients, admissions, accounting, and physiotherapy cards open their detailed screens.",
+            "The Patients Owing card highlights patients with negative wallet balances.",
+            "Training and report shortcuts help users move quickly into guidance or analysis."
+        ],
+        "accent": "#198754",
+        "slug": "dashboard-module-overview"
+    },
+    {
+        "title": "User Management",
+        "subtitle": "Module overview",
+        "items": [
+            "User Control Access is used to activate, deactivate, or delete a user.",
+            "User Permission is used to assign branch and role.",
+            "Edit Permission is used to allow or restrict specific access items per user."
+        ],
+        "accent": "#198754",
+        "slug": "user-management-module-overview"
+    },
+    {
+        "title": "System Setup",
+        "subtitle": "Module overview",
+        "items": [
+            "Branch Setup defines the operating locations.",
+            "Client Price Setup controls billing rules and pricing windows.",
+            "Bank / POS Setup links collection points to GL accounts.",
+            "Cashier Setup attaches cashier users to the right setup records."
+        ],
+        "accent": "#198754",
+        "slug": "system-setup-module-overview"
+    },
+    {
+        "title": "Patient Management",
+        "subtitle": "Module overview",
+        "items": [
+            "New patient registration captures the details needed for care, cashier, and reporting workflows.",
+            "Birthday and referral message information is taken from patient and referrer fields.",
+            "Patient records feed wallet, admission, and reporting processes across the app."
+        ],
+        "accent": "#198754",
+        "slug": "patient-management-module-overview"
+    },
+    {
+        "title": "Admissions and Care",
+        "subtitle": "Module overview",
+        "items": [
+            "Care staff can admit, discharge, or cancel patient cases as workflow changes.",
+            "Ward occupancy and admitted versus discharged reports support operations review.",
+            "Patient report screens help the team follow up on missing or exception cases."
+        ],
+        "accent": "#198754",
+        "slug": "admissions-and-care-module-overview"
+    },
+    {
+        "title": "Physiotherapy",
+        "subtitle": "Module overview",
+        "items": [
+            "Assessment screens capture treatment information.",
+            "Medical history gives clinical background before treatment decisions.",
+            "Physio Billing helps staff confirm the billing side of treatment activity."
+        ],
+        "accent": "#198754",
+        "slug": "physiotherapy-module-overview"
+    },
+    {
+        "title": "Cashier and Wallets",
+        "subtitle": "Module overview",
+        "items": [
+            "Every cashier deposit debits the selected branch bank or POS GL.",
+            "The credit side posts to the branch deposit liability account under 20101.",
+            "Patient Wallets and Payment Report are used for funding review and collection reconciliation."
+        ],
+        "accent": "#198754",
+        "slug": "cashier-and-wallets-module-overview"
+    },
+    {
+        "title": "Accounting and Financial Reports",
+        "subtitle": "Module overview",
+        "items": [
+            "Financial Reports includes Account Category Report, Patient Ledger, Chart of Account, Balance Sheet, Trial Balance, Profit & Loss, and Cash Flow.",
+            "Trial Balance supports branch office and consolidated views.",
+            "Patient wallets and negative balances help accounting track funding risk quickly."
+        ],
+        "accent": "#198754",
+        "slug": "accounting-and-financial-reports-module-overview"
+    },
+    {
+        "title": "Reports and Training",
+        "subtitle": "Module overview",
+        "items": [
+            "Reports & Analytics gives operational reports like demographics, admissions, ward occupancy, and revenue.",
+            "Training Manual gives role-based and application-wide operating guidance.",
+            "The PDF download provides a portable copy for training and handover."
+        ],
+        "accent": "#198754",
+        "slug": "reports-and-training-module-overview"
+    },
+    {
+        "title": "Communication and Audit Monitoring",
+        "subtitle": "Module overview",
+        "items": [
+            "Communication Dispatch Log tracks birthday and referral appreciation messages.",
+            "Audit Trail supports user and setup monitoring for control purposes.",
+            "These pages are useful for compliance review, follow-up, and end-of-day checks."
+        ],
+        "accent": "#198754",
+        "slug": "communication-and-audit-monitoring-module-overview"
+    },
+    {
+        "title": "Your Access Snapshot",
+        "subtitle": "Snapshot page",
+        "items": [
+            "Full system setup",
+            "All user management",
+            "All branch operations",
+            "Accounting and reports"
+        ],
+        "accent": "#6610f2",
+        "slug": "your-access-snapshot-snapshot-page"
+    },
+    {
+        "title": "Super Admin Snapshot",
+        "subtitle": "Snapshot page",
+        "items": [
+            "Full setup cards",
+            "User access control",
+            "Consolidated reports",
+            "Exception monitoring"
+        ],
+        "accent": "#6610f2",
+        "slug": "super-admin-snapshot-snapshot-page"
+    },
+    {
+        "title": "Dashboard Snapshot",
+        "subtitle": "Snapshot page",
+        "items": [
+            "Role-based cards",
+            "Clickable shortcuts",
+            "Quick totals",
+            "Alerts and exceptions"
+        ],
+        "accent": "#6610f2",
+        "slug": "dashboard-snapshot-snapshot-page"
+    },
+    {
+        "title": "System Setup Snapshot",
+        "subtitle": "Snapshot page",
+        "items": [
+            "Branch setup",
+            "Pricing setup",
+            "Cashier setup",
+            "GL hierarchy"
+        ],
+        "accent": "#6610f2",
+        "slug": "system-setup-snapshot-snapshot-page"
+    },
+    {
+        "title": "User Access Snapshot",
+        "subtitle": "Snapshot page",
+        "items": [
+            "User selector",
+            "Activate or deactivate",
+            "Branch and role assignment",
+            "Permission checkboxes"
+        ],
+        "accent": "#6610f2",
+        "slug": "user-access-snapshot-snapshot-page"
+    },
+    {
+        "title": "Patient Registration Snapshot",
+        "subtitle": "Snapshot page",
+        "items": [
+            "Patient identity",
+            "Birthday and age",
+            "Referrer details",
+            "SMS and email options"
+        ],
+        "accent": "#6610f2",
+        "slug": "patient-registration-snapshot-snapshot-page"
+    },
+    {
+        "title": "1. Access, Roles, and Navigation",
+        "subtitle": "Control notes",
+        "items": [
+            "Sign in with your assigned email address and password.",
+            "Confirm the branch context shown on the dashboard before processing any transaction or setup activity.",
+            "Use the left navigation menu for the modules your role has been allowed to open.",
+            "Use the dashboard cards for faster access to the most frequent workflows assigned to your user account."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "1-access-roles-and-navigation-control-notes"
+    },
+    {
+        "title": "2. System Setup and Master Configuration",
+        "subtitle": "Control notes",
+        "items": [
+            "Open System Setup and select the card you want to maintain.",
+            "Use Branch Setup, Client Price Setup, Bank / POS Setup, Cashier Setup, SMS / Email Setup, and Range Billing Setup to keep branch controls current.",
+            "Use GL Account Setup to maintain Account ID, Category, Sub Account, and Detail Account records by branch scope.",
+            "Use the edit selector on each setup card when you need to update or delete an existing record instead of creating a duplicate."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "2-system-setup-and-master-configuration-control-notes"
+    },
+    {
+        "title": "3. User Directory, Control Access, and Permission Management",
+        "subtitle": "Control notes",
+        "items": [
+            "Open User Directory and select the staff member you want to review.",
+            "Use User Control Access to activate, deactivate, or remove the account where appropriate.",
+            "Use User Permission to assign the branch and role, then use Edit Permission to grant or restrict specific permission items.",
+            "Review the user status and permission result before saving changes."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "3-user-directory-control-access-and-permission-management-control-notes"
+    },
+    {
+        "title": "4. Patient Registration and Account Opening",
+        "subtitle": "Control notes",
+        "items": [
+            "Open Patient Registration and enter patient name, sex, address, birthday, phone number, diagnosis, and patient type.",
+            "Capture referrer name and referrer phone whenever the patient came through a referral source.",
+            "Enable Receive SMS and Receive Email only where the patient has agreed to those notifications.",
+            "Save the record and confirm the patient profile opens correctly with the right branch assignment."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "4-patient-registration-and-account-opening-control-notes"
+    },
+    {
+        "title": "5. Admission and Care Staff Workflow",
+        "subtitle": "Control notes",
+        "items": [
+            "Create an admission for in-patient cases and assign the correct ward and status.",
+            "Update discharge or cancellation status promptly so reports remain accurate.",
+            "Use patient and admissions reports to monitor active, discharged, and cancelled cases.",
+            "Escalate patients with missing profile data, unresolved billing issues, or negative wallet balances where appropriate."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "5-admission-and-care-staff-workflow-control-notes"
+    },
+    {
+        "title": "6. Physiotherapy Workflow and Clinical Documentation",
+        "subtitle": "Control notes",
+        "items": [
+            "Open the physiotherapy module and select the patient assigned to your treatment list.",
+            "Capture assessments, update medical history, and maintain treatment notes where required by your process.",
+            "Review physio billing status where clinical treatment depends on funding confirmation.",
+            "Coordinate with care staff or cashier teams when a treatment plan is blocked by missing records or unpaid balance issues."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "6-physiotherapy-workflow-and-clinical-documentation-control-notes"
+    },
+    {
+        "title": "7. Cashier Operations and Receipt Control",
+        "subtitle": "Control notes",
+        "items": [
+            "Open Make Payment and select the patient whose deposit you are posting.",
+            "Choose the payment type, enter the amount, and complete any payment reference fields required by the channel used.",
+            "Select the branch bank or POS account so the debit posts to the correct asset GL account.",
+            "Save the transaction and print or re-open the receipt from the payment history when needed."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "7-cashier-operations-and-receipt-control-control-notes"
+    },
+    {
+        "title": "8. Accounting Control, Wallet Review, and Financial Reporting",
+        "subtitle": "Control notes",
+        "items": [
+            "Open Patient Wallet Overview to review deposits, withdrawals, and balances by patient.",
+            "Use the Negative Only filter to isolate patients currently owing or operating with negative wallet balances.",
+            "Open Patient Ledger for transaction-level review and running balance analysis.",
+            "Use Chart of Accounts, Trial Balance, Balance Sheet, Profit and Loss, and Cash Flow reports for branch office or consolidated review."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "8-accounting-control-wallet-review-and-financial-reporting-control-notes"
+    },
+    {
+        "title": "9. Communication Templates and Dispatch Monitoring",
+        "subtitle": "Control notes",
+        "items": [
+            "Open SMS / Email Setup and create or edit the provider record used by your branch.",
+            "Save the Birthday Subject and Birthday Message using the placeholders shown in the setup card.",
+            "Save the Referral Appreciation Subject and Referral Appreciation Message using the same placeholder system.",
+            "Use Communication Dispatch Log to monitor queued, sent, pending, and failed communication activity."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "9-communication-templates-and-dispatch-monitoring-control-notes"
+    },
+    {
+        "title": "Daily Control Checklist",
+        "subtitle": "Control notes",
+        "items": [
+            "Review your dashboard cards and close the day only after the items related to your role are complete.",
+            "Confirm every cashier transaction is posted to the correct branch bank or POS GL before ending your shift.",
+            "Run patient wallet, trial balance, profit and loss, and any branch reconciliation checks required for your office.",
+            "Review new registrations, active admissions, and patients with negative balances or urgent follow-up needs."
+        ],
+        "accent": "#0dcaf0",
+        "slug": "daily-control-checklist-control-notes"
+    }
+]

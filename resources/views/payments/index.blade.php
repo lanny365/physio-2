@@ -15,13 +15,6 @@
     @endif
 </div>
 
-@if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show">
-        <i class="fas fa-check-circle"></i> {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 <div class="row mb-3">
     <div class="col-lg-3">
         <div class="card stat-card">

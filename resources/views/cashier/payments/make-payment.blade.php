@@ -170,14 +170,15 @@
 
                             <div class="col-md-6">
                                 <label class="form-label">Bank / POS Setup</label>
-                                <select name="bank_account_id" id="bank_account_id" class="form-select">
-                                    <option value="">Only required for bank/POS</option>
+                                <select name="bank_account_id" id="bank_account_id" class="form-select" required>
+                                    <option value="">Select bank or POS GL</option>
                                     @foreach($bankAccounts as $account)
                                         <option value="{{ $account->id }}" @selected((string) old('bank_account_id') === (string) $account->id)>
-                                            {{ $account->bank_name ?: $account->account_name }} - {{ $account->branch->branch_name ?? 'Central Office' }}
+                                            {{ $account->bank_name ?: $account->account_name }} - {{ $account->branch->branch_name ?? 'Central Office' }}{{ $account->glAccount ? ' | GL: ' . $account->glAccount->account_code : '' }}
                                         </option>
                                     @endforeach
                                 </select>
+                                <div class="form-text">Every cashier deposit debits the selected bank or POS GL and credits 2010101.</div>
                             </div>
 
                             <div class="col-md-6">

@@ -8,6 +8,24 @@
     <p class="text-muted">Financial and operational reports</p>
 </div>
 
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="small text-uppercase text-muted mb-1">Staff Guide</div>
+            <h4 class="mb-1"><i class="fas fa-book-reader text-primary me-2"></i>Training Manual</h4>
+            <p class="text-muted mb-0">Open the full software training guide and download the print-friendly PDF version from one place.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ route('reports.training-manual') }}" class="btn btn-primary">
+                <i class="fas fa-book-open me-1"></i> Open Manual
+            </a>
+            <a href="{{ route('reports.training-manual.export.pdf') }}" class="btn btn-outline-danger" target="_blank">
+                <i class="fas fa-file-pdf me-1"></i> Download PDF
+            </a>
+        </div>
+    </div>
+</div>
+
 <div class="row mb-4">
     <div class="col-md-6">
         <div class="card">
@@ -16,6 +34,24 @@
             </div>
             <div class="card-body">
                 <div class="list-group">
+                    <a href="{{ route('reports.account-id') }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Account Category Report</h6>
+                                <p class="text-muted small mb-0">Account class and control-account list based on the imported financial template</p>
+                            </div>
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                    </a>
+                    <a href="{{ route('reports.chart-of-accounts') }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Chart of Account</h6>
+                                <p class="text-muted small mb-0">Main accounts and sub accounts grouped by financial class</p>
+                            </div>
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                    </a>
                     <a href="{{ route('reports.balance-sheet') }}" class="list-group-item list-group-item-action">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
@@ -64,11 +100,11 @@
             </div>
             <div class="card-body">
                 <div class="list-group">
-                    <a href="{{ route('reports.admissions') }}" class="list-group-item list-group-item-action">
+                    <a href="{{ route('reports.admitted-discharged') }}" class="list-group-item list-group-item-action">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <h6 class="mb-1">Admission Report</h6>
-                                <p class="text-muted small mb-0">Patient admissions & discharges summary</p>
+                                <h6 class="mb-1">Admitted & Discharged Patients</h6>
+                                <p class="text-muted small mb-0">Track admitted, discharged, and cancelled patient records</p>
                             </div>
                             <i class="fas fa-arrow-right"></i>
                         </div>
@@ -96,6 +132,15 @@
                             <div>
                                 <h6 class="mb-1">Revenue Report</h6>
                                 <p class="text-muted small mb-0">Payment & income tracking</p>
+                            </div>
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                    </a>
+                    <a href="{{ route('reports.training-manual') }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Training Manual</h6>
+                                <p class="text-muted small mb-0">Detailed staff onboarding guide with workflow snapshots and PDF download</p>
                             </div>
                             <i class="fas fa-arrow-right"></i>
                         </div>

@@ -205,6 +205,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | SMS Gateway Settings
+    |--------------------------------------------------------------------------
+    */
+
+    'sms' => [
+        'kudisms' => [
+            'token' => env('KUDISMS_TOKEN'),
+            'endpoint' => env('KUDISMS_ENDPOINT', 'https://my.kudisms.net/api/sms'),
+            'gateway' => env('KUDISMS_GATEWAY', '2'),
+            'sender_id' => env('KUDISMS_SENDER_ID'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | System Settings
     |--------------------------------------------------------------------------
     */
@@ -217,3 +232,5 @@ return [
         'datetime_format' => 'Y-m-d H:i:s',
     ],
 ];
+
+

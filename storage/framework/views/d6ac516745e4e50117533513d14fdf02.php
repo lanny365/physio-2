@@ -107,6 +107,7 @@
     <div class="header">
         <h1>Profit & Loss</h1>
         <div class="meta">From <?php echo e(\Carbon\Carbon::parse($startDate)->format('F d, Y')); ?> to <?php echo e(\Carbon\Carbon::parse($endDate)->format('F d, Y')); ?></div>
+        <div class="meta">Report Scope: <?php echo e($scopeLabel ?? 'Current Scope'); ?></div>
     </div>
 
     <div class="summary">
@@ -176,6 +177,33 @@
             <?php endif; ?>
         </tbody>
     </table>
+
+    <?php if($branchPerformance->isNotEmpty()): ?>
+        <h2>Branch Performance</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Branch Office</th>
+                    <th class="text-end">Income</th>
+                    <th class="text-end">Expenses</th>
+                    <th class="text-end">Net Profit</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php $__currentLoopData = $branchPerformance; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $branch): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                    <tr>
+                        <td><?php echo e($branch->branch_name); ?></td>
+                        <td class="text-end positive">N<?php echo e(number_format($branch->income, 2)); ?></td>
+                        <td class="text-end negative">N<?php echo e(number_format($branch->expenses, 2)); ?></td>
+                        <td class="text-end <?php echo e($branch->net_profit >= 0 ? 'positive' : 'negative'); ?>">
+                            <?php echo e($branch->net_profit >= 0 ? 'N' . number_format($branch->net_profit, 2) : '-N' . number_format(abs($branch->net_profit), 2)); ?>
+
+                        </td>
+                    </tr>
+                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
 
     <h2>Credit Detail</h2>
     <table>

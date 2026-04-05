@@ -168,15 +168,16 @@
 
                             <div class="col-md-6">
                                 <label class="form-label">Bank / POS Setup</label>
-                                <select name="bank_account_id" id="bank_account_id" class="form-select">
-                                    <option value="">Only required for bank/POS</option>
+                                <select name="bank_account_id" id="bank_account_id" class="form-select" required>
+                                    <option value="">Select bank or POS GL</option>
                                     <?php $__currentLoopData = $bankAccounts; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $account): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                                         <option value="<?php echo e($account->id); ?>" <?php if((string) old('bank_account_id') === (string) $account->id): echo 'selected'; endif; ?>>
-                                            <?php echo e($account->bank_name ?: $account->account_name); ?> - <?php echo e($account->branch->branch_name ?? 'Central Office'); ?>
+                                            <?php echo e($account->bank_name ?: $account->account_name); ?> - <?php echo e($account->branch->branch_name ?? 'Central Office'); ?><?php echo e($account->glAccount ? ' | GL: ' . $account->glAccount->account_code : ''); ?>
 
                                         </option>
                                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                                 </select>
+                                <div class="form-text">Every cashier deposit debits the selected bank or POS GL and credits 2010101.</div>
                             </div>
 
                             <div class="col-md-6">

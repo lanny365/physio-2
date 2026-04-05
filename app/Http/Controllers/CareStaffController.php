@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\AuditTrail;
+use App\Services\PatientCommunicationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -86,6 +87,8 @@ class CareStaffController extends Controller
 
         $patient = Patient::create($validated);
         AuditTrail::logCreate('Patient', $patient->id, auth()->user());
+        $patient->load('branch');
+        app(PatientCommunicationService::class)->dispatchReferralAppreciationForPatient($patient);
 
         return redirect()->route('care.patients.show', $patient)->with('success', 'Patient added successfully');
     }

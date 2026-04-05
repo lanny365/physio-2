@@ -7,7 +7,10 @@
         "laravel/framework": "^10.0",
         "laravel/tinker": "^2.8",
         "laravel/sanctum": "^3.0",
-        "laravel/ui": "^4.0"
+        "laravel/ui": "^4.0",
+        "barryvdh/laravel-dompdf": "*",
+        "dompdf/dompdf": "^3.1",
+        "guzzlehttp/guzzle": "^7.5"
     },
     "require-dev": {
         "laravel/pint": "^1.0",
@@ -32,3 +35,4 @@
         ]
     }
 }
+

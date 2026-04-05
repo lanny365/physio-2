@@ -40,21 +40,6 @@ class Admission extends Model
         return $this->belongsTo(Ward::class);
     }
 
-    public function getChargeAttribute()
-    {
-        $rate = $this->admission_type === 'in_patient' ? $this->ward->inward_charge : $this->ward->outward_charge;
-
-        if ($this->ward->discount_rate > 0) {
-            $rate = $rate * (1 - ($this->ward->discount_rate / 100));
-        }
-
-        // Calculate days
-        $discharge = $this->discharge_date ?? now();
-        $days = \Carbon\Carbon::parse($this->admission_date)->diffInDays($discharge);
-
-        return $rate * max($days, 1);
-    }
-
     protected static function boot()
     {
         parent::boot();

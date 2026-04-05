@@ -43,6 +43,7 @@ class DashboardController extends Controller
             $data['active_users'] = (clone $usersQuery)->where('is_active', true)->count();
             $data['total_patients'] = $patientsQuery->count();
             $data['total_wards'] = Ward::count();
+            [$data['patient_owing_count'], $data['patient_owing_amount']] = $this->patientOwingMetrics($patientsQuery);
         }
 
         if ($user->isCareStaff() || $user->isAdmin() || $user->isSuperAdmin() || $user->isSuperUser()) {
@@ -59,7 +60,7 @@ class DashboardController extends Controller
                 ->join('patients', 'patients.id', '=', 'patient_wallets.patient_id')
                 ->when($isBranchScoped, fn ($q) => $q->where('patients.branch_id', $branchId))
                 ->sum('patient_wallets.balance');
-            $data['patient_owing_count'] = (clone $patientsQuery)->where('is_active', true)->count();
+            [$data['patient_owing_count'], $data['patient_owing_amount']] = $this->patientOwingMetrics($patientsQuery);
             $data['occupied_beds'] = (clone $admissionsQuery)->where('status', 'active')->count();
         }
 
@@ -72,5 +73,20 @@ class DashboardController extends Controller
         }
 
         return view('dashboard', $data);
+    }
+
+    protected function patientOwingMetrics($patientsQuery): array
+    {
+        $patients = (clone $patientsQuery)
+            ->with(['wallet', 'activeAdmission'])
+            ->where('is_active', true)
+            ->get();
+
+        $negativeWallets = $patients->filter(fn ($patient) => $patient->walletNetBalance() < 0);
+
+        return [
+            $negativeWallets->count(),
+            round($negativeWallets->sum(fn ($patient) => abs($patient->walletNetBalance())), 2),
+        ];
     }
 }

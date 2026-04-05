@@ -15,14 +15,6 @@
     <?php endif; ?>
 </div>
 
-<?php if(session('success')): ?>
-    <div class="alert alert-success alert-dismissible fade show">
-        <i class="fas fa-check-circle"></i> <?php echo e(session('success')); ?>
-
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-<?php endif; ?>
-
 <div class="row mb-3">
     <div class="col-lg-3">
         <div class="card stat-card">
